@@ -1,0 +1,2964 @@
+{
+ "name": "Purl proof",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "duration": 1.0,
+ "background": {
+  "type": "solid",
+  "color": "#bcd3e4"
+ },
+ "world": {
+  "env": "studio",
+  "envIntensity": 0.2,
+  "exposure": 1.05,
+  "floor": false,
+  "shadowSoftness": 0.9,
+  "softShadows": true,
+  "fog": false,
+  "sky": false,
+  "unrealOutput": "plate"
+ },
+ "grade": {
+  "contrast": 1.05,
+  "saturation": 1.15,
+  "temperature": 0.02,
+  "vignette": 0.05,
+  "grain": 0.015,
+  "bloom": 0,
+  "sharpen": 0.15
+ },
+ "layers": [
+  {
+   "id": "caption",
+   "type": "text",
+   "props": {
+    "text": "Made slowly, by hand",
+    "font": "Inter",
+    "weight": "800",
+    "size": 52,
+    "color": "#1d1b18",
+    "bg": "#ece2cf",
+    "bgOpacity": 1,
+    "bgPad": 22,
+    "bgRadius": 10,
+    "x": 0.5,
+    "y": 0.115,
+    "maxWidth": 0.84,
+    "align": "center",
+    "lineHeight": 1.0,
+    "reveal": "none",
+    "exit": "none",
+    "shadow": 0,
+    "glow": 0
+   }
+  },
+  {
+   "id": "sky",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     4,
+     -2.7
+    ],
+    "scale": [
+     16,
+     18,
+     1
+    ],
+    "color": "#aecdea",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_28.png",
+    "textureRepeat": 28
+   }
+  },
+  {
+   "id": "sun",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     1.75,
+     5.55,
+     -2.5
+    ],
+    "scale": [
+     0.8,
+     0.25,
+     0.8
+    ],
+    "color": "#ece2cf",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     0
+    ],
+    "texture": "tex/purl_knit_2.png",
+    "textureRepeat": 2
+   }
+  },
+  {
+   "id": "cloud1",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.5,
+     5.15,
+     -2.35
+    ],
+    "scale": [
+     0.45,
+     1.3,
+     0.35
+    ],
+    "color": "#ece2cf",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     90
+    ],
+    "texture": "tex/purl_knit_2.png",
+    "textureRepeat": 2
+   }
+  },
+  {
+   "id": "cloud2",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.9,
+     5.45,
+     -2.4
+    ],
+    "scale": [
+     0.38,
+     0.85,
+     0.3
+    ],
+    "color": "#ece2cf",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     90
+    ],
+    "texture": "tex/purl_knit_2.png",
+    "textureRepeat": 2
+   }
+  },
+  {
+   "id": "hill_back",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     2.6,
+     -0.2,
+     -2.0
+    ],
+    "scale": [
+     4.0,
+     2.6,
+     1.6
+    ],
+    "color": "#98b086",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_12.png",
+    "textureRepeat": 12
+   }
+  },
+  {
+   "id": "hill_rose",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     -3.0,
+     -0.6,
+     -1.6
+    ],
+    "scale": [
+     3.6,
+     2.4,
+     1.6
+    ],
+    "color": "#e8b9ad",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_12.png",
+    "textureRepeat": 12
+   }
+  },
+  {
+   "id": "hill_front",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     2.0,
+     -1.2,
+     1.2
+    ],
+    "scale": [
+     2.8,
+     1.3,
+     1.3
+    ],
+    "color": "#b5c9a1",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_14.png",
+    "textureRepeat": 14
+   }
+  },
+  {
+   "id": "field",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     -1.6,
+     0
+    ],
+    "scale": [
+     16,
+     1.2,
+     10
+    ],
+    "color": "#ece2cf",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_24.png",
+    "textureRepeat": 24
+   }
+  },
+  {
+   "id": "house",
+   "type": "mesh",
+   "props": {
+    "shape": "roundedBox",
+    "position": [
+     1.75,
+     1.75,
+     -1.3
+    ],
+    "scale": [
+     1.3,
+     1.1,
+     1.0
+    ],
+    "color": "#e8b9ad",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_2.png",
+    "textureRepeat": 2
+   }
+  },
+  {
+   "id": "roof",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     1.75,
+     2.3,
+     -1.3
+    ],
+    "scale": [
+     0.85,
+     0.75,
+     0.62
+    ],
+    "color": "#bcd3e4",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_2.png",
+    "textureRepeat": 2
+   }
+  },
+  {
+   "id": "door",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     1.6,
+     1.45,
+     -0.78
+    ],
+    "scale": [
+     0.22,
+     0.32,
+     0.08
+    ],
+    "color": "#ece2cf",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_1.png",
+    "textureRepeat": 1
+   }
+  },
+  {
+   "id": "win",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     2.05,
+     1.85,
+     -0.79
+    ],
+    "scale": [
+     0.18,
+     0.18,
+     0.05
+    ],
+    "color": "#f6e7b8",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "tree1",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     -2.0,
+     1.45,
+     -1.2
+    ],
+    "scale": [
+     0.7,
+     0.95,
+     0.7
+    ],
+    "color": "#a9bf95",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_2.png",
+    "textureRepeat": 2
+   }
+  },
+  {
+   "id": "trunk1",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     -2.0,
+     0.6,
+     -1.2
+    ],
+    "scale": [
+     0.14,
+     0.7,
+     0.14
+    ],
+    "color": "#c9a27a",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_1.png",
+    "textureRepeat": 1
+   }
+  },
+  {
+   "id": "tree2",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     -1.1,
+     1.1,
+     -0.6
+    ],
+    "scale": [
+     0.5,
+     0.7,
+     0.5
+    ],
+    "color": "#8fae7c",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_2.png",
+    "textureRepeat": 2
+   }
+  },
+  {
+   "id": "trunk2",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     -1.1,
+     0.45,
+     -0.6
+    ],
+    "scale": [
+     0.12,
+     0.5,
+     0.12
+    ],
+    "color": "#c9a27a",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_1.png",
+    "textureRepeat": 1
+   }
+  },
+  {
+   "id": "w0",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -1.45,
+     3.55,
+     -0.4
+    ],
+    "scale": [
+     1.1,
+     1.1,
+     1
+    ],
+    "color": "#e74c3c",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -3
+    ],
+    "texture": "tex/purl_knit_1.png",
+    "text3d": "W",
+    "depth3d": 0.45,
+    "textureRepeat": 1
+   }
+  },
+  {
+   "id": "w1",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -0.48,
+     3.55,
+     -0.4
+    ],
+    "scale": [
+     1.1,
+     1.1,
+     1
+    ],
+    "color": "#e74c3c",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     2
+    ],
+    "texture": "tex/purl_knit_1.png",
+    "text3d": "A",
+    "depth3d": 0.45,
+    "textureRepeat": 1
+   }
+  },
+  {
+   "id": "w2",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     0.49,
+     3.55,
+     -0.4
+    ],
+    "scale": [
+     1.1,
+     1.1,
+     1
+    ],
+    "color": "#e74c3c",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -2
+    ],
+    "texture": "tex/purl_knit_1.png",
+    "text3d": "R",
+    "depth3d": 0.45,
+    "textureRepeat": 1
+   }
+  },
+  {
+   "id": "w3",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     1.46,
+     3.55,
+     -0.4
+    ],
+    "scale": [
+     1.1,
+     1.1,
+     1
+    ],
+    "color": "#e74c3c",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     3
+    ],
+    "texture": "tex/purl_knit_1.png",
+    "text3d": "M",
+    "depth3d": 0.45,
+    "textureRepeat": 1
+   }
+  },
+  {
+   "id": "ball",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     -0.9,
+     -0.35,
+     3.4
+    ],
+    "scale": [
+     0.95,
+     0.95,
+     0.95
+    ],
+    "color": "#bcd3e4",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/purl_knit_2.png",
+    "textureRepeat": 2
+   }
+  },
+  {
+   "id": "needle1",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     -0.5,
+     0.35,
+     3.3
+    ],
+    "scale": [
+     0.05,
+     2.6,
+     0.05
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -28
+    ]
+   }
+  },
+  {
+   "id": "knob1",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     0.1,
+     1.5,
+     3.3
+    ],
+    "scale": [
+     0.13,
+     0.13,
+     0.13
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "needle2",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     -1.4,
+     0.4,
+     3.2
+    ],
+    "scale": [
+     0.05,
+     2.6,
+     0.05
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     22
+    ]
+   }
+  },
+  {
+   "id": "knob2",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     -1.88,
+     1.6,
+     3.2
+    ],
+    "scale": [
+     0.13,
+     0.13,
+     0.13
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "s0",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.6335,
+     0.5277,
+     3.4244
+    ],
+    "scale": [
+     0.05,
+     0.1255,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -131.047,
+     0,
+     -25.868
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.5957,
+     0.4767,
+     3.3654
+    ],
+    "scale": [
+     0.05,
+     0.1478,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -130.681,
+     0,
+     -25.853
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.5491,
+     0.4141,
+     3.2924
+    ],
+    "scale": [
+     0.05,
+     0.1659,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -130.579,
+     0,
+     -25.848
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.4955,
+     0.3421,
+     3.2084
+    ],
+    "scale": [
+     0.05,
+     0.1799,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -130.621,
+     0,
+     -25.85
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.4367,
+     0.2629,
+     3.1164
+    ],
+    "scale": [
+     0.05,
+     0.1898,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -130.768,
+     0,
+     -25.856
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.3745,
+     0.1789,
+     3.0194
+    ],
+    "scale": [
+     0.05,
+     0.1954,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -131.011,
+     0,
+     -25.866
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.3107,
+     0.0923,
+     2.9204
+    ],
+    "scale": [
+     0.05,
+     0.197,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -131.359,
+     0,
+     -25.88
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.2471,
+     0.0053,
+     2.8224
+    ],
+    "scale": [
+     0.05,
+     0.1944,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -131.84,
+     0,
+     -25.897
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.1855,
+     -0.0798,
+     2.7284
+    ],
+    "scale": [
+     0.05,
+     0.1876,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -132.503,
+     0,
+     -25.918
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.1277,
+     -0.1608,
+     2.6414
+    ],
+    "scale": [
+     0.05,
+     0.1767,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -133.445,
+     0,
+     -25.943
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.0735,
+     -0.2409,
+     2.5626
+    ],
+    "scale": [
+     0.05,
+     0.1728,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -137.571,
+     0,
+     -25.541
+    ]
+   }
+  },
+  {
+   "id": "s11",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.0203,
+     -0.3279,
+     2.4902
+    ],
+    "scale": [
+     0.05,
+     0.1776,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -142.779,
+     0,
+     -24.778
+    ]
+   }
+  },
+  {
+   "id": "s12",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.0332,
+     -0.4231,
+     2.4218
+    ],
+    "scale": [
+     0.05,
+     0.1803,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -145.798,
+     0,
+     -24.275
+    ]
+   }
+  },
+  {
+   "id": "s13",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.0866,
+     -0.5221,
+     2.356
+    ],
+    "scale": [
+     0.05,
+     0.1803,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -146.981,
+     0,
+     -24.104
+    ]
+   }
+  },
+  {
+   "id": "s14",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.1394,
+     -0.6204,
+     2.2915
+    ],
+    "scale": [
+     0.05,
+     0.1774,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -146.423,
+     0,
+     -24.297
+    ]
+   }
+  },
+  {
+   "id": "s15",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.1912,
+     -0.7134,
+     2.2269
+    ],
+    "scale": [
+     0.05,
+     0.1717,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -143.945,
+     0,
+     -24.87
+    ]
+   }
+  },
+  {
+   "id": "s16",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.2415,
+     -0.7966,
+     2.1609
+    ],
+    "scale": [
+     0.05,
+     0.1636,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -139.033,
+     0,
+     -25.808
+    ]
+   }
+  },
+  {
+   "id": "s17",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.2899,
+     -0.8656,
+     2.0921
+    ],
+    "scale": [
+     0.05,
+     0.1544,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -130.742,
+     0,
+     -26.95
+    ]
+   }
+  },
+  {
+   "id": "s18",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.336,
+     -0.9159,
+     2.0191
+    ],
+    "scale": [
+     0.05,
+     0.1462,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -117.821,
+     0,
+     -27.705
+    ]
+   }
+  },
+  {
+   "id": "s19",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.3792,
+     -0.9429,
+     1.9407
+    ],
+    "scale": [
+     0.05,
+     0.1426,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -99.921,
+     0,
+     -26.742
+    ]
+   }
+  },
+  {
+   "id": "s20",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.4209,
+     -0.9443,
+     1.8554
+    ],
+    "scale": [
+     0.05,
+     0.1491,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -82.764,
+     0,
+     -24.88
+    ]
+   }
+  },
+  {
+   "id": "s21",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.4637,
+     -0.9225,
+     1.7626
+    ],
+    "scale": [
+     0.05,
+     0.1607,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -71.489,
+     0,
+     -23.356
+    ]
+   }
+  },
+  {
+   "id": "s22",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.5078,
+     -0.8811,
+     1.6635
+    ],
+    "scale": [
+     0.05,
+     0.172,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -63.536,
+     0,
+     -21.284
+    ]
+   }
+  },
+  {
+   "id": "s23",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.5514,
+     -0.8225,
+     1.5599
+    ],
+    "scale": [
+     0.05,
+     0.1818,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -57.741,
+     0,
+     -18.993
+    ]
+   }
+  },
+  {
+   "id": "s24",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.5927,
+     -0.7493,
+     1.4536
+    ],
+    "scale": [
+     0.05,
+     0.1894,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -53.327,
+     0,
+     -16.543
+    ]
+   }
+  },
+  {
+   "id": "s25",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.6299,
+     -0.6641,
+     1.3464
+    ],
+    "scale": [
+     0.05,
+     0.1946,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -49.805,
+     0,
+     -13.888
+    ]
+   }
+  },
+  {
+   "id": "s26",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.6611,
+     -0.5694,
+     1.2401
+    ],
+    "scale": [
+     0.05,
+     0.1971,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -46.858,
+     0,
+     -10.932
+    ]
+   }
+  },
+  {
+   "id": "s27",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.6847,
+     -0.4678,
+     1.1365
+    ],
+    "scale": [
+     0.05,
+     0.1971,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -44.271,
+     0,
+     -7.539
+    ]
+   }
+  },
+  {
+   "id": "s28",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.6988,
+     -0.3618,
+     1.0374
+    ],
+    "scale": [
+     0.05,
+     0.1947,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -41.877,
+     0,
+     -3.527
+    ]
+   }
+  },
+  {
+   "id": "s29",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.7016,
+     -0.254,
+     0.9446
+    ],
+    "scale": [
+     0.05,
+     0.1902,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -39.535,
+     0,
+     1.349
+    ]
+   }
+  },
+  {
+   "id": "s30",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.6932,
+     -0.1418,
+     0.858
+    ],
+    "scale": [
+     0.05,
+     0.1941,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -35.806,
+     0,
+     5.394
+    ]
+   }
+  },
+  {
+   "id": "s31",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.676,
+     -0.0178,
+     0.7752
+    ],
+    "scale": [
+     0.05,
+     0.2063,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -31.812,
+     0,
+     7.666
+    ]
+   }
+  },
+  {
+   "id": "s32",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.6514,
+     0.1196,
+     0.6949
+    ],
+    "scale": [
+     0.05,
+     0.216,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -28.913,
+     0,
+     9.871
+    ]
+   }
+  },
+  {
+   "id": "s33",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.619,
+     0.2666,
+     0.6173
+    ],
+    "scale": [
+     0.05,
+     0.2229,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -26.781,
+     0,
+     12.139
+    ]
+   }
+  },
+  {
+   "id": "s34",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.5785,
+     0.4194,
+     0.5427
+    ],
+    "scale": [
+     0.05,
+     0.2269,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -25.222,
+     0,
+     14.586
+    ]
+   }
+  },
+  {
+   "id": "s35",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.5297,
+     0.5744,
+     0.4715
+    ],
+    "scale": [
+     0.05,
+     0.228,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -24.118,
+     0,
+     17.335
+    ]
+   }
+  },
+  {
+   "id": "s36",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.4723,
+     0.7278,
+     0.404
+    ],
+    "scale": [
+     0.05,
+     0.2264,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -23.411,
+     0,
+     20.523
+    ]
+   }
+  },
+  {
+   "id": "s37",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.4059,
+     0.8758,
+     0.3404
+    ],
+    "scale": [
+     0.05,
+     0.2222,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -23.09,
+     0,
+     24.326
+    ]
+   }
+  },
+  {
+   "id": "s38",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.3302,
+     1.0147,
+     0.281
+    ],
+    "scale": [
+     0.05,
+     0.2159,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -23.195,
+     0,
+     28.975
+    ]
+   }
+  },
+  {
+   "id": "s39",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.245,
+     1.1407,
+     0.2262
+    ],
+    "scale": [
+     0.05,
+     0.2079,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -23.853,
+     0,
+     34.771
+    ]
+   }
+  },
+  {
+   "id": "s40",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.1456,
+     1.2512,
+     0.1769
+    ],
+    "scale": [
+     0.05,
+     0.2063,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -24.281,
+     0,
+     44.061
+    ]
+   }
+  },
+  {
+   "id": "s41",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     0.0252,
+     1.347,
+     0.1341
+    ],
+    "scale": [
+     0.05,
+     0.2142,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -23.815,
+     0,
+     53.543
+    ]
+   }
+  },
+  {
+   "id": "s42",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.1154,
+     1.4313,
+     0.0975
+    ],
+    "scale": [
+     0.05,
+     0.2223,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -23.114,
+     0,
+     60.024
+    ]
+   }
+  },
+  {
+   "id": "s43",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.2702,
+     1.507,
+     0.0659
+    ],
+    "scale": [
+     0.05,
+     0.2283,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -22.165,
+     0,
+     64.077
+    ]
+   }
+  },
+  {
+   "id": "s44",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.433,
+     1.5771,
+     0.0381
+    ],
+    "scale": [
+     0.05,
+     0.2307,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -21.012,
+     0,
+     66.143
+    ]
+   }
+  },
+  {
+   "id": "s45",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.5976,
+     1.6449,
+     0.0129
+    ],
+    "scale": [
+     0.05,
+     0.2289,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -19.775,
+     0,
+     66.433
+    ]
+   }
+  },
+  {
+   "id": "s46",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.7579,
+     1.7133,
+     -0.0109
+    ],
+    "scale": [
+     0.05,
+     0.2229,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -18.615,
+     0,
+     64.912
+    ]
+   }
+  },
+  {
+   "id": "s47",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -0.9077,
+     1.7854,
+     -0.0345
+    ],
+    "scale": [
+     0.05,
+     0.2131,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -17.675,
+     0,
+     61.273
+    ]
+   }
+  },
+  {
+   "id": "s48",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.0409,
+     1.8642,
+     -0.0591
+    ],
+    "scale": [
+     0.05,
+     0.2008,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -17.021,
+     0,
+     54.87
+    ]
+   }
+  },
+  {
+   "id": "s49",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.1513,
+     1.9528,
+     -0.0859
+    ],
+    "scale": [
+     0.05,
+     0.1885,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -16.647,
+     0,
+     44.719
+    ]
+   }
+  },
+  {
+   "id": "s50",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.2363,
+     2.0552,
+     -0.1157
+    ],
+    "scale": [
+     0.05,
+     0.1859,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -15.842,
+     0,
+     32.336
+    ]
+   }
+  },
+  {
+   "id": "s51",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.3001,
+     2.1736,
+     -0.1481
+    ],
+    "scale": [
+     0.05,
+     0.1916,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14.85,
+     0,
+     22.813
+    ]
+   }
+  },
+  {
+   "id": "s52",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.3475,
+     2.3051,
+     -0.1821
+    ],
+    "scale": [
+     0.05,
+     0.1967,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14.202,
+     0,
+     15.738
+    ]
+   }
+  },
+  {
+   "id": "s53",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.3811,
+     2.4449,
+     -0.2169
+    ],
+    "scale": [
+     0.05,
+     0.1995,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -13.756,
+     0,
+     10.56
+    ]
+   }
+  },
+  {
+   "id": "s54",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.4036,
+     2.5882,
+     -0.2516
+    ],
+    "scale": [
+     0.05,
+     0.1988,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -13.445,
+     0,
+     6.832
+    ]
+   }
+  },
+  {
+   "id": "s55",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.4178,
+     2.7298,
+     -0.2852
+    ],
+    "scale": [
+     0.05,
+     0.1939,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -13.234,
+     0,
+     4.265
+    ]
+   }
+  },
+  {
+   "id": "s56",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.4264,
+     2.8651,
+     -0.3168
+    ],
+    "scale": [
+     0.05,
+     0.1844,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -13.109,
+     0,
+     2.729
+    ]
+   }
+  },
+  {
+   "id": "s57",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.432,
+     2.9889,
+     -0.3456
+    ],
+    "scale": [
+     0.05,
+     0.1701,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -13.073,
+     0,
+     2.29
+    ]
+   }
+  },
+  {
+   "id": "s58",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.4373,
+     3.0964,
+     -0.3707
+    ],
+    "scale": [
+     0.05,
+     0.151,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -13.159,
+     0,
+     3.35
+    ]
+   }
+  },
+  {
+   "id": "s59",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.4451,
+     3.1828,
+     -0.3911
+    ],
+    "scale": [
+     0.05,
+     0.1272,
+     0.05
+    ],
+    "color": "#9dbcd6",
+    "metalness": 0.0,
+    "roughness": 1.0,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -13.477,
+     0,
+     7.218
+    ]
+   }
+  },
+  {
+   "id": "key",
+   "type": "light",
+   "props": {
+    "kind": "directional",
+    "intensity": 3.0,
+    "color": "#ffe6c8",
+    "position": [
+     -5.0,
+     6.0,
+     10.0
+    ],
+    "target": [
+     0,
+     2.3,
+     0
+    ],
+    "castShadow": true
+   }
+  },
+  {
+   "id": "fill",
+   "type": "light",
+   "props": {
+    "kind": "hemisphere",
+    "intensity": 0.85,
+    "color": "#fbf4ea",
+    "groundColor": "#e6dccb",
+    "castShadow": false
+   }
+  },
+  {
+   "id": "camera",
+   "type": "camera",
+   "props": {
+    "position": [
+     0,
+     4.3,
+     15.5
+    ],
+    "target": [
+     0,
+     2.3,
+     0
+    ],
+    "fov": 34,
+    "dof": false
+   }
+  }
+ ]
+}

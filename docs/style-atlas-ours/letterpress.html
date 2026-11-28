@@ -1,0 +1,108 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Letterpress</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Letterpress (our style): a sheet of thick sage cotton paper with words pressed deep into it (blind deboss) and
+// one icon raised and stamped in copper foil. The relief IS the picture: a low raking lamp slowly swings around
+// the sheet so every edge changes from lit to shadowed, while the camera glides low across the surface.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { clip, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const CW = 1024, CH = 1820, PW = 4.5, PH = 8.0;
+let key, sheet;
+
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function spark(g, cx, cy, R, r) {     // our eight-point spark icon
+  g.beginPath();
+  for (let i = 0; i < 16; i++) { const a = -Math.PI / 2 + i * Math.PI / 8, rr = i % 2 ? r : (i % 4 ? R * 0.62 : R); g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+  g.closePath();
+}
+function layout(g, mode) {   // mode: 'deboss' (blind pressed words), 'foil' (icon), 'ring'
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  if (mode === 'deboss') {
+    g.font = '700 236px Georgia, "Times New Roman", serif'; g.fillText('ONE', CW / 2, CH * 0.485);
+    g.fillText('LINE', CW / 2, CH * 0.615);
+    g.fillRect(CW * 0.32, CH * 0.655, CW * 0.36, 7);
+    g.font = '700 46px Georgia, serif'; const s = 'B A T T L E   L A B S'; g.fillText(s, CW / 2, CH * 0.705);
+    // a pressed border rule around the whole composition
+    g.lineWidth = 6; g.strokeRect(CW * 0.1, CH * 0.15, CW * 0.8, CH * 0.6);
+  }
+  if (mode === 'foil') spark(g, CW / 2, CH * 0.27, 140, 40);
+}
+
+clip({
+  duration: 4.6,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.0;
+    scene.background = new THREE.Color('#2b2f2a');
+    // --- height field: paper at 0.5, words pressed down, icon raised, cotton fibre noise on top
+    const hc = canvas(CW, CH), hg = hc.getContext('2d');
+    hg.fillStyle = 'rgb(128,128,128)'; hg.fillRect(0, 0, CW, CH);
+    // bruise: a soft dent around the pressed words (the plate squeezes the paper)
+    const bru = canvas(CW, CH), bg = bru.getContext('2d'); bg.fillStyle = '#000'; layout(bg, 'deboss');
+    hg.globalAlpha = 0.25; hg.filter = 'blur(10px)'; hg.drawImage(bru, 0, 0); hg.globalAlpha = 1;
+    hg.filter = 'blur(2.5px)'; hg.fillStyle = 'rgb(22,22,22)'; layout(hg, 'deboss');
+    // raised icon with a little pillow
+    hg.filter = 'blur(8px)'; hg.fillStyle = 'rgb(190,190,190)'; spark(hg, CW / 2, CH * 0.27, 160, 50); hg.fill();
+    hg.filter = 'blur(2.5px)'; hg.fillStyle = 'rgb(240,240,240)'; layout(hg, 'foil'); hg.fill();
+    hg.filter = 'none';
+    const hd = hg.getImageData(0, 0, CW, CH); const hp = hd.data;
+    const height = new Float32Array(CW * CH);
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x;
+      // cotton: fine grain + soft cloudy lumps
+      const n = (rand(i * 1.7) - 0.5) * 0.018 + Math.sin(x * 0.045 + Math.sin(y * 0.03) * 2) * Math.sin(y * 0.05 + x * 0.01) * 0.008;
+      height[i] = hp[i * 4] / 255 + n;
+      const v = Math.max(0, Math.min(255, height[i] * 255)); hp[i * 4] = hp[i * 4 + 1] = hp[i * 4 + 2] = v; hp[i * 4 + 3] = 255;
+    }
+    hg.putImageData(hd, 0, 0);
+    // normal map from the height field
+    const nc = canvas(CW, CH), ng = nc.getContext('2d'), nd = ng.createImageData(CW, CH), np = nd.data;
+    const S = 6.5;
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, l = height[y * CW + Math.max(0, x - 1)], r = height[y * CW + Math.min(CW - 1, x + 1)];
+      const u = height[Math.max(0, y - 1) * CW + x], d = height[Math.min(CH - 1, y + 1) * CW + x];
+      let nx = (l - r) * S, ny = (d - u) * S, nz = 1; const L = Math.hypot(nx, ny, nz); nx /= L; ny /= L; nz /= L;
+      np[i * 4] = (nx * 0.5 + 0.5) * 255; np[i * 4 + 1] = (ny * 0.5 + 0.5) * 255; np[i * 4 + 2] = (nz * 0.5 + 0.5) * 255; np[i * 4 + 3] = 255;
+    }
+    ng.putImageData(nd, 0, 0);
+    // colour: sage cotton with flecks and fibres; copper foil on the icon
+    const cc = canvas(CW, CH), cg = cc.getContext('2d');
+    cg.fillStyle = '#a9b99c'; cg.fillRect(0, 0, CW, CH);
+    for (let i = 0; i < 5000; i++) { const x = rand(i * 3.1) * CW, y = rand(i * 6.3) * CH, a = rand(i) * Math.PI;
+      cg.strokeStyle = rand(i * 2) > 0.5 ? 'rgba(235,240,225,0.35)' : 'rgba(80,95,70,0.22)'; cg.lineWidth = 1;
+      cg.beginPath(); cg.moveTo(x, y); cg.quadraticCurveTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6 + 3, x + Math.cos(a) * 12, y + Math.sin(a) * 12); cg.stroke(); }
+    // the pressed words pick up a slightly darker, compressed tone
+    cg.globalAlpha = 0.22; cg.fillStyle = '#4d5c45'; cg.filter = 'blur(1.5px)'; layout(cg, 'deboss'); cg.filter = 'none'; cg.globalAlpha = 1;
+    cg.fillStyle = '#c97a4a'; layout(cg, 'foil'); cg.fill();
+    // roughness (G) and metalness (B)
+    const rc = canvas(CW, CH), rg = rc.getContext('2d');
+    rg.fillStyle = 'rgb(0,235,0)'; rg.fillRect(0, 0, CW, CH);
+    rg.fillStyle = 'rgb(0,70,255)'; layout(rg, 'foil'); rg.fill();
+    const T = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; };
+    const mat = new THREE.MeshStandardMaterial({ map: T(cc, true), normalMap: T(nc), roughnessMap: T(rc), metalnessMap: T(rc), roughness: 1, metalness: 1,
+      displacementMap: T(hc), displacementScale: 0.09, displacementBias: -0.045, envMapIntensity: 0.55 });
+    mat.normalScale.set(1, 1);
+    sheet = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH, 400, 712), mat);
+    sheet.rotation.x = -Math.PI / 2; sheet.castShadow = sheet.receiveShadow = true; scene.add(sheet);
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    // the raking lamp
+    key = new THREE.DirectionalLight('#fff1dc', 4.2); key.castShadow = true; key.shadow.mapSize.set(4096, 4096);
+    Object.assign(key.shadow.camera, { left: -4, right: 4, top: 5, bottom: -5, near: 0.5, far: 30 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.01;
+    scene.add(key, key.target);
+    scene.add(new THREE.HemisphereLight('#dfe6ff', '#4a5440', 0.35));
+    camera.fov = 34; camera.updateProjectionMatrix();
+  },
+  frame(t, { camera }) {
+    const k = ease.inOut(t / 4.6);
+    // the lamp swings around the sheet at a low elevation
+    const az = 2.9 - 2.7 * k, el = 0.2 + 0.08 * Math.sin(k * Math.PI);
+    key.position.set(Math.cos(az) * Math.cos(el) * 10, Math.sin(el) * 10, -Math.sin(az) * Math.cos(el) * 10);
+    // camera glides low across the surface
+    camera.position.set(-0.6 + 1.2 * k, 6.9 - 0.8 * k, 6.3 - 0.5 * k);
+    camera.lookAt(0.0, 0, 0.12);
+  },
+});
+</script></body></html>

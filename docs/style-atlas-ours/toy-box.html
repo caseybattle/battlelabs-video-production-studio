@@ -1,0 +1,128 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Toy Box</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Toy Box (our style): painted wooden alphabet blocks tumble in and stack to spell SHIP IT on a cobalt play rug.
+// Hard late-morning sun pours through a window and lays a bright pane pattern across the rug; everything outside
+// it sits in cool blue shade. Floor-level lens with shallow focus, chalky primary paint, rounded wooden edges.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const S = 0.6;   // block size
+const PAINT = { red: '#e0362c', blue: '#2563c9', yellow: '#f6c21c', green: '#2f9d4e', orange: '#f07a1e', purple: '#7d4bc4' };
+let blocks = [], toys = [], bokeh;
+
+function face(letter, bg, fg) {
+  return canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    // chalky paint: mottled, a little worn at the edges to bare wood
+    for (let i = 0; i < 1600; i++) { g.fillStyle = rand(i) > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'; g.fillRect(rand(i * 2.1) * w, rand(i * 4.3) * h, 2, 2); }
+    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 10; g.strokeRect(22, 22, w - 44, h - 44);
+    if (letter) { g.fillStyle = fg; g.font = '900 170px "Arial Rounded MT Bold", Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letter, w / 2, h / 2 + 10); }
+    g.strokeStyle = 'rgba(214,170,110,0.9)'; g.lineWidth = 9; g.strokeRect(0, 0, w, h);
+  });
+}
+function blockMesh(letter, cols, i) {
+  const geo = new RoundedBoxGeometry(S, S, S, 4, 0.07);
+  const names = Object.keys(PAINT);
+  const mats = [0, 1, 2, 3, 4, 5].map((f) => {
+    const bg = f === 4 ? cols[0] : PAINT[names[(i * 2 + f) % names.length]];
+    const L = f === 4 ? letter : (f === 5 ? letter : ['A', 'B', 'C', '7', '', ''][(i + f) % 6]);
+    return new THREE.MeshStandardMaterial({ map: face(L, bg, f === 4 ? cols[1] : '#ffffff'), roughness: 0.82 });
+  });
+  const m = new THREE.Mesh(geo, mats); m.castShadow = m.receiveShadow = true; return m;
+}
+
+clip({
+  duration: 4.8,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.0;
+    scene.background = new THREE.Color('#9fd4d0');
+    // light grey floorboards, a cobalt play rug, a mint wall with a skirting board
+    const boards = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#c9cfd2'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 8; i++) { g.fillStyle = `rgba(0,0,0,${0.03 + rand(i) * 0.04})`; g.fillRect(i * 128, 0, 128, h); g.fillStyle = 'rgba(60,70,80,0.35)'; g.fillRect(i * 128, 0, 3, h); } }, { repeat: [4, 4] });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: boards, roughness: 0.6 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    const rugTex = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#1d4fb8'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 40000; i++) { g.fillStyle = rand(i) > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,20,0.08)'; g.fillRect(rand(i * 3.7) * w, rand(i * 1.9) * h, 2, 2); }
+      g.strokeStyle = '#ffffff'; g.lineWidth = 14; g.strokeRect(50, 50, w - 100, h - 100); g.strokeStyle = '#f6c21c'; g.lineWidth = 8; g.strokeRect(80, 80, w - 160, h - 160); });
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95 }));
+    rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.01, 0.8); rug.receiveShadow = true; scene.add(rug);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 12), new THREE.MeshStandardMaterial({ color: '#62c7ae', roughness: 0.9 })); wall.position.set(0, 6, -3.2); wall.receiveShadow = false; scene.add(wall);
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(40, 0.3, 0.06), new THREE.MeshStandardMaterial({ color: '#f4f6f4', roughness: 0.5 })); skirt.position.set(0, 0.15, -3.17); skirt.receiveShadow = true; scene.add(skirt);
+    // the blocks: SHIP on the rug, IT stacked on top
+    const spec = [['S', PAINT.red, '#ffffff'], ['H', PAINT.yellow, '#2563c9'], ['I', PAINT.blue, '#ffffff'], ['P', PAINT.green, '#ffffff'], ['I', PAINT.orange, '#ffffff'], ['T', PAINT.purple, '#ffffff']];
+    const gap = 0.03; ctx.set = new THREE.Group(); ctx.set.rotation.y = -0.45; ctx.set.position.set(-0.05, 0, 0); scene.add(ctx.set);
+    spec.forEach(([L, bg, fg], i) => {
+      const m = blockMesh(L, [bg, fg], i); ctx.set.add(m);
+      const top = i >= 4;
+      const x = top ? (i - 4.5) * (S + gap) + 0.04 : (i - 1.5) * (S + gap) + (rand(i) - 0.5) * 0.03;
+      const rest = new THREE.Vector3(x, S / 2 + (top ? S + 0.001 : 0), (rand(i * 3) - 0.5) * 0.05);
+      const ry = (rand(i * 7) - 0.5) * (top ? 0.22 : 0.12);
+      blocks.push({ m, rest, ry, t0: [0.15, 0.45, 0.75, 1.05, 1.75, 2.1][i], spin: new THREE.Vector3((rand(i) - 0.5) * 9, (rand(i + 1) - 0.5) * 7, (rand(i + 2) - 0.5) * 9), from: new THREE.Vector3((rand(i * 5) - 0.5) * 1.6, 3.2 + rand(i) * 0.8, -0.6 + rand(i * 9) * 0.6) });
+    });
+    // other toys on the rug: a rolling cylinder, an arch, a triangle, a ball
+    const toyMat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 });
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.55, 40), toyMat(PAINT.red)); cyl.rotation.x = Math.PI / 2; cyl.castShadow = cyl.receiveShadow = true;
+    const cylG = new THREE.Group(); cylG.add(cyl); scene.add(cylG); toys.push({ o: cylG, kind: 'roll' });
+    const archS = new THREE.Shape(); archS.moveTo(-0.45, 0); archS.lineTo(0.45, 0); archS.lineTo(0.45, 0.55); archS.lineTo(-0.45, 0.55); archS.closePath();
+    const hole = new THREE.Path(); hole.moveTo(-0.22, 0); hole.lineTo(-0.22, 0.12); hole.absarc(0, 0.12, 0.22, Math.PI, 0, true); hole.lineTo(0.22, 0); hole.closePath(); archS.holes.push(hole);
+    const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(archS, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2, curveSegments: 20 }), toyMat(PAINT.yellow));
+    arch.position.set(-2.1, 0.03, -0.9); arch.rotation.y = 0.3; arch.castShadow = arch.receiveShadow = true; scene.add(arch);
+    const triS = new THREE.Shape(); triS.moveTo(-0.3, 0); triS.lineTo(0.3, 0); triS.lineTo(0, 0.5); triS.closePath();
+    const tri = new THREE.Mesh(new THREE.ExtrudeGeometry(triS, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 }), toyMat(PAINT.green));
+    tri.position.set(1.6, 0.03, -0.7); tri.rotation.y = -0.6; tri.castShadow = tri.receiveShadow = true; scene.add(tri);
+    const ballTex = canvasTex(256, 128, (g, w, h) => { ['#e0362c', '#f6c21c', '#2563c9', '#2f9d4e'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * w / 4, 0, w / 4 + 1, h); }); });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.26, 40, 24), new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.5 })); ball.castShadow = ball.receiveShadow = true; scene.add(ball); toys.push({ o: ball, kind: 'ball' });
+    // the window: a wall with a four-pane opening between the sun and the room, so its shadow frames the light
+    const occ = new THREE.Group(); const om = new THREE.MeshBasicMaterial({ color: '#000' }); om.colorWrite = false; om.depthWrite = false;
+    const sunDir = new THREE.Vector3(-0.78, 0.52, 0.36).normalize();
+    const wc = sunDir.clone().multiplyScalar(4.2).add(new THREE.Vector3(0.0, 0.3, 0.3));
+    const bar = (w, h, x, y) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), om); b.position.set(x, y, 0); b.castShadow = true; occ.add(b); };
+    const ww = 3.8, wh = 4.6;
+    bar(14, 6, 0, wh / 2 + 3); bar(14, 6, 0, -wh / 2 - 3); bar(6, wh, -ww / 2 - 3, 0); bar(6, wh, ww / 2 + 3, 0);   // wall around the opening
+    bar(0.12, wh, 0, 0); bar(ww, 0.12, 0, 0.2); bar(0.12, wh, -ww / 4, 0); bar(0.12, wh, ww / 4, 0);               // mullions and a transom
+    occ.position.copy(wc); occ.lookAt(wc.clone().add(sunDir)); scene.add(occ);
+    const sun = new THREE.DirectionalLight('#ffe7bf', 5.2); sun.position.copy(sunDir).multiplyScalar(14).add(new THREE.Vector3(0.0, 0.3, 0.3)); sun.target.position.set(0.0, 0.3, 0.3);
+    sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); sun.shadow.bias = -0.0004; sun.shadow.radius = 2;
+    scene.add(sun, sun.target);
+    scene.add(new THREE.HemisphereLight('#b4d6ff', '#3b5a9a', 1.3));
+    camera.fov = 36; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    bokeh = new BokehPass(scene, camera, { focus: 6.5, aperture: 0.004, maxblur: 0.009 });
+    composer.addPass(bokeh); composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, { camera }) {
+    blocks.forEach(({ m, rest, ry, t0, spin, from }) => {
+      const u = (t - t0) / 0.55;
+      if (u <= 0) { m.visible = false; return; }
+      m.visible = true;
+      if (u < 1) {   // tumbling fall
+        const e = u * u;
+        m.position.lerpVectors(from, rest, e);
+        m.rotation.set(spin.x * (1 - u), ry + spin.y * (1 - u), spin.z * (1 - u));
+      } else {        // landed: a small bounce and wobble that settles
+        const s = t - t0 - 0.55;
+        m.position.copy(rest); m.position.y += Math.abs(Math.sin(s * 14)) * 0.06 * Math.exp(-s * 9);
+        m.rotation.set(Math.sin(s * 20) * 0.08 * Math.exp(-s * 7), ry, Math.sin(s * 17 + 1) * 0.06 * Math.exp(-s * 7));
+      }
+    });
+    toys.forEach(({ o, kind }) => {
+      if (kind === 'roll') { const x = 1.9 - 1.1 * ease.out(seg(t, 0.6, 3.6)); o.position.set(x + 0.4, 0.2, 1.1); o.rotation.z = (1.9 - x) / 0.2; }
+      else { const x = -1.6 + 0.9 * ease.out(seg(t, 1.2, 4.6)); o.position.set(x - 1.0, 0.26, 2.3); o.rotation.z = -(x + 1.6) / 0.26; o.rotation.x = 0.3; }
+    });
+    const k = ease.inOut(t / 4.8);
+    camera.position.set(0.8 - 0.9 * k, 1.65 + 0.2 * k, 8.4 - 0.8 * k);
+    camera.lookAt(0.05, 0.5, 0.1);
+    bokeh.uniforms.focus.value = camera.position.distanceTo(new THREE.Vector3(0, 0.6, 0));
+  },
+});
+</script></body></html>

@@ -1,0 +1,106 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Pin Field</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Pin Field (our style): a desk pin-art board, thousands of polished steel pins in a matte frame. A wave of
+// pressure runs through them and they rise into a relief: first a lightning bolt, then the word. Raking warm
+// light from one side so every pin head throws a little shadow; cool sky fill. Mid-tone slate ground.
+import * as THREE from 'three';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const COLS = 64, ROWS = 112, P = 0.1;           // pin pitch 1 cm (1 unit = 10 cm)
+let pins, heightA, heightB, dummy = new THREE.Object3D(), headCol = [];
+
+function heightMap(draw) {
+  const c = document.createElement('canvas'); c.width = COLS; c.height = ROWS;
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, COLS, ROWS); g.fillStyle = '#fff'; draw(g);
+  // soften so the relief has shoulders
+  const big = document.createElement('canvas'); big.width = COLS; big.height = ROWS; const b = big.getContext('2d');
+  b.filter = 'blur(1.2px)'; b.drawImage(c, 0, 0);
+  const d = b.getImageData(0, 0, COLS, ROWS).data, out = new Float32Array(COLS * ROWS);
+  for (let i = 0; i < COLS * ROWS; i++) out[i] = d[i * 4] / 255;
+  return out;
+}
+
+clip({
+  duration: 4.5,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.15;
+    scene.background = new THREE.Color('#c9cdd2');
+    heightA = heightMap((g) => {     // lightning bolt
+      g.beginPath(); g.moveTo(38, 10); g.lineTo(16, 60); g.lineTo(31, 60); g.lineTo(22, 102); g.lineTo(50, 46); g.lineTo(35, 46); g.lineTo(46, 10); g.closePath(); g.fill();
+    });
+    heightB = heightMap((g) => {     // the word, stacked
+      g.font = '900 24px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.save(); g.translate(COLS / 2, ROWS / 2); g.scale(1, 3.4); g.fillText('ONE', 0, 0); g.restore();
+    });
+    // board
+    const board = new THREE.Mesh(new THREE.BoxGeometry(COLS * P + 0.6, ROWS * P + 0.6, 0.3), new THREE.MeshStandardMaterial({ color: '#3a4250', roughness: 0.8 }));
+    board.position.z = -0.15; board.receiveShadow = true; scene.add(board);
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#2b2f36', roughness: 0.55, metalness: 0.2 });
+    const fw = COLS * P + 0.9, fh = ROWS * P + 0.9;
+    [[0, fh / 2, fw, 0.3], [0, -fh / 2, fw, 0.3], [fw / 2, 0, 0.3, fh], [-fw / 2, 0, 0.3, fh]].forEach(([x, y, w, h]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1.0), frameMat); m.position.set(x, y, 0.35); m.castShadow = true; scene.add(m);
+    });
+    // pins: shaft + domed head in one geometry
+    const shaft = new THREE.CylinderGeometry(0.018, 0.018, 1.0, 6); shaft.rotateX(Math.PI / 2); shaft.translate(0, 0, -0.5);
+    const head = new THREE.SphereGeometry(0.046, 10, 6); head.scale(1, 1, 0.6);
+    const geo = mergeGeos(shaft, head);
+    const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0.92, roughness: 0.22 });
+    pins = new THREE.InstancedMesh(geo, mat, COLS * ROWS); pins.castShadow = pins.receiveShadow = true;
+    const cA = new THREE.Color('#d8dde4'), cHot = new THREE.Color('#ff5a36');
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const i = r * COLS + c; pins.setColorAt(i, cA);
+    }
+    scene.add(pins);
+    ctx.cA = cA; ctx.cHot = cHot; ctx.cWarm = new THREE.Color('#fff0d2');
+    // lights: warm raking key from the left, cool fill
+    const key = new THREE.DirectionalLight('#ffd7a6', 4.2); key.position.set(-6, 1.2, 1.6); key.target.position.set(0, 0, 0);
+    key.castShadow = true; key.shadow.mapSize.set(4096, 4096); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 0.5, far: 20 });
+    key.shadow.bias = -0.0003; scene.add(key, key.target);
+    scene.add(new THREE.HemisphereLight('#bcd4ff', '#2a2f38', 1.1));
+    const env = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene(); envScene.background = new THREE.Color('#9aa4b0');
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(6, 2), new THREE.MeshBasicMaterial({ color: '#ffffff' })); strip.position.set(0, 3, -4); envScene.add(strip);
+    scene.environment = env.fromScene(envScene, 0.02).texture;
+    camera.fov = 30; camera.updateProjectionMatrix();
+  },
+  frame(t, ctx) {
+    const { camera } = ctx;
+    const k = ease.inOut(t / 4.5);
+    camera.position.set(3.0 - 2.0 * k, -2.4 + 1.2 * k, 24.5 - 2.0 * k);
+    camera.lookAt(0, -0.2, 0);
+    // phase A: wave raises the bolt (0.3-1.7), hold, phase B: morph to the words (2.3-3.6)
+    const tA = seg(t, 0.3, 1.7), tB = seg(t, 2.3, 3.7);
+    const tmp = new THREE.Color();
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const i = r * COLS + c;
+      const x = (c - (COLS - 1) / 2) * P, y = ((ROWS - 1) / 2 - r) * P;
+      // diagonal wavefront with a little per-pin jitter
+      const front = (c / COLS * 0.4 + r / ROWS * 0.6);
+      const a = ease.out(seg(tA * 1.35, front, front + 0.35)), b = ease.inOut(seg(tB * 1.35, front, front + 0.35));
+      const hA = heightA[i], hB = heightB[i];
+      let z = (hA * (1 - b) + hB * b) * 0.85 * (b > 0 ? 1 : a);
+      z += (rand(i) - 0.5) * 0.012;
+      // ripple behind the wavefront
+      const ring = Math.sin((front - Math.max(tA, tB) * 1.1) * 40) * Math.exp(-Math.abs(front - Math.max(tA, tB) * 1.1) * 12) * 0.03;
+      dummy.position.set(x, y, 0.02 + z + ring); dummy.updateMatrix(); pins.setMatrixAt(i, dummy.matrix);
+      // the bolt heads glow hot coral once raised, then cool as the words come
+      const hot = hA * a * (1 - b);
+      pins.setColorAt(i, tmp.copy(ctx.cA).lerp(ctx.cWarm, hB * b).lerp(ctx.cHot, Math.min(1, hot * 1.2)));
+    }
+    pins.instanceMatrix.needsUpdate = true; pins.instanceColor.needsUpdate = true;
+  },
+});
+
+function mergeGeos(a, b) {
+  const ga = a.toNonIndexed(), gb = b.toNonIndexed();
+  const g = new THREE.BufferGeometry();
+  ['position', 'normal'].forEach((n) => {
+    const A = ga.getAttribute(n).array, B = gb.getAttribute(n).array, out = new Float32Array(A.length + B.length);
+    out.set(A); out.set(B, A.length); g.setAttribute(n, new THREE.BufferAttribute(out, 3));
+  });
+  return g;
+}
+</script></body></html>

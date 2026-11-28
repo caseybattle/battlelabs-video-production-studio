@@ -1,0 +1,755 @@
+{
+ "name": "Lightbox proof",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "duration": 1.0,
+ "background": {
+  "type": "solid",
+  "color": "#fff8ec"
+ },
+ "world": {
+  "env": "studio",
+  "envIntensity": 0.2,
+  "exposure": 1.0,
+  "floor": false,
+  "shadowSoftness": 0.8,
+  "softShadows": true,
+  "fog": false,
+  "sky": false,
+  "unrealOutput": "plate"
+ },
+ "grade": {
+  "contrast": 1.06,
+  "saturation": 1.08,
+  "temperature": 0.02,
+  "vignette": 0.04,
+  "grain": 0.012,
+  "bloom": 0.15,
+  "sharpen": 0.15
+ },
+ "layers": [
+  {
+   "id": "caption",
+   "type": "text",
+   "props": {
+    "text": "Light it from below",
+    "font": "Inter",
+    "weight": "800",
+    "size": 56,
+    "color": "#ffffff",
+    "bg": "#e74c3c",
+    "bgOpacity": 1,
+    "bgPad": 22,
+    "bgRadius": 10,
+    "x": 0.5,
+    "y": 0.8,
+    "maxWidth": 0.84,
+    "align": "center",
+    "lineHeight": 1.0,
+    "reveal": "none",
+    "exit": "none",
+    "shadow": 0,
+    "glow": 0
+   }
+  },
+  {
+   "id": "table",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     -0.1
+    ],
+    "scale": [
+     9,
+     13,
+     0.2
+    ],
+    "color": "#fff8ec",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "emissive": "#fff8ec",
+    "emissiveIntensity": 1.15
+   }
+  },
+  {
+   "id": "rimL",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.2,
+     0,
+     0.02
+    ],
+    "scale": [
+     0.14,
+     13,
+     0.08
+    ],
+    "color": "#c9c6bf",
+    "metalness": 0.3,
+    "roughness": 0.4,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "rimB",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     -3.98,
+     0.02
+    ],
+    "scale": [
+     9,
+     0.14,
+     0.08
+    ],
+    "color": "#c9c6bf",
+    "metalness": 0.3,
+    "roughness": 0.4,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "print",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     1.15,
+     2.05,
+     0.004
+    ],
+    "scale": [
+     2.7,
+     3.6,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.93,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -11
+    ],
+    "texture": "tex/lightbox_print.png"
+   }
+  },
+  {
+   "id": "film",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     -0.75,
+     1.35,
+     0.012
+    ],
+    "scale": [
+     2.6,
+     3.55,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.2,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     7
+    ],
+    "texture": "tex/lightbox_film.png",
+    "opacity": 0.995
+   }
+  },
+  {
+   "id": "page",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0.05,
+     -0.35,
+     0.02
+    ],
+    "scale": [
+     3.25,
+     4.22,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.93,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -3.5
+    ],
+    "texture": "tex/lightbox_page.png"
+   }
+  },
+  {
+   "id": "strip",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     -0.25,
+     -3.25,
+     0.03
+    ],
+    "scale": [
+     3.9,
+     0.72,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.2,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     2.5
+    ],
+    "texture": "tex/lightbox_strip.png",
+    "opacity": 0.995
+   }
+  },
+  {
+   "id": "loupe_rim",
+   "type": "mesh",
+   "props": {
+    "shape": "torus",
+    "position": [
+     1.2,
+     2.75,
+     0.25
+    ],
+    "scale": [
+     0.6,
+     0.6,
+     0.6
+    ],
+    "color": "#8a8d93",
+    "metalness": 0.5,
+    "roughness": 0.3,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "loupe_body",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     1.2,
+     2.75,
+     0.12
+    ],
+    "scale": [
+     0.62,
+     0.24,
+     0.62
+    ],
+    "color": "#33363b",
+    "metalness": 0.5,
+    "roughness": 0.4,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     0
+    ],
+    "opacity": 0.35
+   }
+  },
+  {
+   "id": "loupe_lens",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     1.2,
+     2.75,
+     0.27
+    ],
+    "scale": [
+     0.56,
+     0.03,
+     0.56
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.05,
+    "clearcoat": 1.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     0
+    ],
+    "transmission": 0.9
+   }
+  },
+  {
+   "id": "clip_-1.55",
+   "type": "group",
+   "props": {
+    "position": [
+     -1.55,
+     1.62,
+     0.05
+    ],
+    "rotation": [
+     0,
+     0,
+     -3.5
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "clip_-1.55b",
+   "type": "mesh",
+   "props": {
+    "shape": "roundedBox",
+    "position": [
+     0,
+     0,
+     0.06
+    ],
+    "scale": [
+     0.62,
+     0.36,
+     0.14
+    ],
+    "color": "#1f2023",
+    "metalness": 0.0,
+    "roughness": 0.35,
+    "clearcoat": 0.6,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "clip_-1.55"
+   }
+  },
+  {
+   "id": "clip_-1.55w1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.2,
+     0.36,
+     0.15
+    ],
+    "scale": [
+     0.035,
+     0.5,
+     0.035
+    ],
+    "color": "#b9bcc2",
+    "metalness": 0.9,
+    "roughness": 0.25,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     8
+    ],
+    "parent": "clip_-1.55"
+   }
+  },
+  {
+   "id": "clip_-1.55w2",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.2,
+     0.36,
+     0.15
+    ],
+    "scale": [
+     0.035,
+     0.5,
+     0.035
+    ],
+    "color": "#b9bcc2",
+    "metalness": 0.9,
+    "roughness": 0.25,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -8
+    ],
+    "parent": "clip_-1.55"
+   }
+  },
+  {
+   "id": "clip_-1.55w3",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0.6,
+     0.15
+    ],
+    "scale": [
+     0.42,
+     0.035,
+     0.035
+    ],
+    "color": "#b9bcc2",
+    "metalness": 0.9,
+    "roughness": 0.25,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "clip_-1.55"
+   }
+  },
+  {
+   "id": "clip_1.72",
+   "type": "group",
+   "props": {
+    "position": [
+     1.72,
+     -1.6,
+     0.05
+    ],
+    "rotation": [
+     0,
+     0,
+     -93
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "clip_1.72b",
+   "type": "mesh",
+   "props": {
+    "shape": "roundedBox",
+    "position": [
+     0,
+     0,
+     0.06
+    ],
+    "scale": [
+     0.62,
+     0.36,
+     0.14
+    ],
+    "color": "#1f2023",
+    "metalness": 0.0,
+    "roughness": 0.35,
+    "clearcoat": 0.6,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "clip_1.72"
+   }
+  },
+  {
+   "id": "clip_1.72w1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.2,
+     0.36,
+     0.15
+    ],
+    "scale": [
+     0.035,
+     0.5,
+     0.035
+    ],
+    "color": "#b9bcc2",
+    "metalness": 0.9,
+    "roughness": 0.25,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     8
+    ],
+    "parent": "clip_1.72"
+   }
+  },
+  {
+   "id": "clip_1.72w2",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.2,
+     0.36,
+     0.15
+    ],
+    "scale": [
+     0.035,
+     0.5,
+     0.035
+    ],
+    "color": "#b9bcc2",
+    "metalness": 0.9,
+    "roughness": 0.25,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -8
+    ],
+    "parent": "clip_1.72"
+   }
+  },
+  {
+   "id": "clip_1.72w3",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0.6,
+     0.15
+    ],
+    "scale": [
+     0.42,
+     0.035,
+     0.035
+    ],
+    "color": "#b9bcc2",
+    "metalness": 0.9,
+    "roughness": 0.25,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "clip_1.72"
+   }
+  },
+  {
+   "id": "key",
+   "type": "light",
+   "props": {
+    "kind": "directional",
+    "intensity": 2.4,
+    "color": "#ffe6c4",
+    "position": [
+     5.0,
+     6.0,
+     7.0
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "castShadow": true
+   }
+  },
+  {
+   "id": "fill",
+   "type": "light",
+   "props": {
+    "kind": "hemisphere",
+    "intensity": 0.7,
+    "color": "#fffaf2",
+    "groundColor": "#f3eadb",
+    "castShadow": false
+   }
+  },
+  {
+   "id": "under",
+   "type": "light",
+   "props": {
+    "kind": "point",
+    "intensity": 0.6,
+    "color": "#fff8ec",
+    "position": [
+     0,
+     0,
+     -1.0
+    ],
+    "castShadow": false
+   }
+  },
+  {
+   "id": "camera",
+   "type": "camera",
+   "props": {
+    "position": [
+     0,
+     -0.6,
+     13.0
+    ],
+    "target": [
+     0,
+     0.15,
+     0
+    ],
+    "fov": 34,
+    "dof": false
+   }
+  }
+ ]
+}

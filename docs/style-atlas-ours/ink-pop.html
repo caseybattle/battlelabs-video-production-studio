@@ -1,0 +1,224 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Ink Pop</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Ink Pop (our style): a comic-book poster drawn from a live 3D scene. Every surface is flat cel colour in three
+// steps, shade turns into printed halftone dots, edges become thick brush-black outlines. A cream rocket hops on a
+// teal stage with squash and stretch, then lifts off on a yellow flame and a comic burst slams in: SHIP IT!
+import * as THREE from 'three';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+let rocket, body, flame, puffs = [], rtCol, rtLit, rtN, quadMat, quadScene, quadCam, meshes = [];
+const C = { teal: '#16a89c', cream: '#fff1d2', red: '#e8322b', yellow: '#ffcf3a', navy: '#1d2b54', white: '#ffffff' };
+
+const FRAG = `
+precision highp float;
+uniform sampler2D tCol, tLit, tN, tCap; uniform vec2 res; uniform float capS, capRot, imp; uniform vec2 impC;
+varying vec2 vUv;
+vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0/2.4)) - 0.055, step(0.0031308, c)); }
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+float dots(vec2 px, float cell, float r){
+  mat2 R = mat2(0.7071, -0.7071, 0.7071, 0.7071);
+  vec2 q = R * px / cell; vec2 f = fract(q) - 0.5;
+  return 1.0 - smoothstep(r - 0.06, r + 0.06, length(f));
+}
+void main(){
+  vec2 px = vUv * res;
+  vec4 a = texture2D(tCol, vUv);
+  vec3 alb = toSRGB(a.rgb);
+  float geo = a.a;
+  float L = texture2D(tLit, vUv).r;
+  // ---- background: teal sunburst with a halftone glow
+  vec2 c0 = vec2(0.5, 0.60); vec2 d = (vUv - c0) * vec2(res.x / res.y, 1.0);
+  float ang = atan(d.y, d.x); float rr = length(d);
+  float ray = step(0.5, fract(ang / 6.2831853 * 18.0 + 0.0));
+  vec3 bg = mix(vec3(0.03, 0.50, 0.48), vec3(0.10, 0.70, 0.65), ray);
+  float glow = clamp(1.0 - rr * 2.1, 0.0, 1.0);
+  bg = mix(bg, vec3(0.99, 0.84, 0.34), dots(px, 14.0, 0.5 * sqrt(glow)) * step(0.001, glow));
+  // ---- cel tones: lit, mid (halftone), dark
+  vec3 shadeCol = alb * vec3(0.52, 0.58, 0.78) + vec3(0.02, 0.03, 0.08);
+  vec3 col = alb;
+  float mid = 1.0 - smoothstep(0.50, 0.53, L);
+  float dark = 1.0 - smoothstep(0.20, 0.23, L);
+  float dr = mix(0.18, 0.5, clamp((0.52 - L) / 0.3, 0.0, 1.0));
+  col = mix(col, shadeCol, mid * dots(px, 8.0, dr));
+  col = mix(col, shadeCol, dark);
+  col = mix(col, shadeCol * vec3(0.62, 0.66, 0.8), dark * dots(px + 4.0, 8.0, 0.36));
+  col = mix(col, mix(alb, vec3(1.0), 0.55), smoothstep(0.93, 0.96, L) * 0.8);   // hard specular pop
+  // ---- thick outlines from normal and relative depth edges, sampled wide
+  vec4 nc = texture2D(tN, vUv); float ed = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float an = float(i) * 0.785398;
+    vec2 o = vec2(cos(an), sin(an)) * 2.6 / res;
+    vec4 nn = texture2D(tN, vUv + o);
+    float ga = texture2D(tCol, vUv + o).a;
+    float dz = abs(nn.a - nc.a) / max(min(nn.a, nc.a), 0.002);
+    ed = max(ed, length(nn.rgb - nc.rgb) * 1.6 + dz * 6.0 + abs(ga - geo) * 4.0);
+  }
+  float line = smoothstep(0.45, 0.8, ed);
+  col = mix(bg, col, geo);
+  col = mix(col, vec3(0.07, 0.06, 0.09), line);
+  // ---- impact lines around a landing
+  vec2 di = (vUv - impC) * vec2(res.x / res.y, 1.0); float ri = length(di); float ai = atan(di.y, di.x);
+  float spoke = smoothstep(0.82, 0.9, fract(ai / 6.2831853 * 12.0 + 0.25) * 1.0) ;
+  float band = smoothstep(0.10 + imp * 0.06, 0.12 + imp * 0.06, ri) * (1.0 - smoothstep(0.17 + imp * 0.10, 0.19 + imp * 0.10, ri));
+  col = mix(col, vec3(0.07, 0.06, 0.09), spoke * band * step(0.01, imp) * (1.0 - geo) * step(di.y, 0.02));
+  // ---- the caption burst
+  vec2 cp = (vUv - vec2(0.5, 0.25)) * vec2(res.x / res.y, 1.0);
+  float cs = cos(capRot), sn = sin(capRot); cp = mat2(cs, -sn, sn, cs) * cp;
+  vec2 cuv = cp / max(capS, 0.001) / vec2(0.76, 0.38) + 0.5;
+  if (capS > 0.001 && cuv.x > 0.0 && cuv.x < 1.0 && cuv.y > 0.0 && cuv.y < 1.0) {
+    vec4 cap = texture2D(tCap, cuv);
+    col = mix(col, toSRGB(cap.rgb), cap.a);
+  }
+  // paper tooth
+  col *= 0.975 + 0.05 * h(floor(px / 2.0));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+function capTex() {
+  return canvasTex(1024, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const burst = (sc, fill, lw) => {
+      g.beginPath();
+      const n = 22;
+      for (let i = 0; i <= n * 2; i++) {
+        const a = (i / (n * 2)) * Math.PI * 2, r = (i % 2 ? 0.80 : 1.0) * (0.92 + 0.08 * rand(i * 3.1));
+        const x = w / 2 + Math.cos(a) * r * w * 0.47 * sc, y = h / 2 + Math.sin(a) * r * h * 0.45 * sc;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.closePath(); g.fillStyle = fill; g.fill(); if (lw) { g.lineWidth = lw; g.strokeStyle = '#121016'; g.lineJoin = 'round'; g.stroke(); }
+    };
+    burst(1.0, '#121016', 0); burst(0.95, '#ffcf3a', 10);
+    g.font = '900 150px Impact, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.save(); g.translate(w / 2, h / 2 + 6); g.rotate(-0.06); g.scale(1, 1.08);
+    g.lineJoin = 'round'; g.lineWidth = 26; g.strokeStyle = '#121016'; g.strokeText('SHIP IT!', 8, 10);
+    g.fillStyle = '#121016'; g.fillText('SHIP IT!', 8, 10);
+    g.lineWidth = 16; g.strokeText('SHIP IT!', 0, 0);
+    g.fillStyle = '#e8322b'; g.fillText('SHIP IT!', 0, 0);
+    g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(-300, -46, 0, 0);
+    g.restore();
+  });
+}
+
+function addMesh(parent, geo, col, opts = {}) {
+  const m = new THREE.Mesh(geo, null);
+  m.userData.col = new THREE.MeshBasicMaterial({ color: col });
+  m.userData.lit = opts.unlit ? new THREE.MeshBasicMaterial({ color: '#ffffff' }) : new THREE.MeshLambertMaterial({ color: '#ffffff' });
+  m.castShadow = !opts.noShadow; m.receiveShadow = true;
+  parent.add(m); meshes.push(m); return m;
+}
+
+clip({
+  duration: 4.5,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMapping = THREE.NoToneMapping;
+    // stage disc
+    const stage = addMesh(scene, new THREE.CylinderGeometry(3.3, 3.3, 0.35, 64), C.teal, { noShadow: true });
+    stage.position.y = -0.175;
+    const rim = addMesh(scene, new THREE.CylinderGeometry(3.45, 3.45, 0.18, 64), C.yellow, { noShadow: true }); rim.position.y = -0.44;
+    // rocket: group pivot at the base
+    rocket = new THREE.Group(); scene.add(rocket);
+    body = new THREE.Group(); rocket.add(body);
+    const prof = [];
+    for (let i = 0; i <= 24; i++) { const y = i / 24; prof.push(new THREE.Vector2(0.02 + 0.5 * Math.pow(Math.sin(Math.PI * (0.12 + 0.8 * y)), 0.8) * (1 - 0.25 * y), 0.3 + y * 1.6)); }
+    addMesh(body, new THREE.LatheGeometry(prof, 40), C.cream);
+    const nose = addMesh(body, new THREE.ConeGeometry(0.29, 0.55, 40), C.red); nose.position.y = 2.05;
+    const band = addMesh(body, new THREE.CylinderGeometry(0.47, 0.47, 0.12, 40), C.red); band.position.y = 0.78;
+    const win = addMesh(body, new THREE.TorusGeometry(0.17, 0.05, 12, 32), C.yellow); win.position.set(0, 1.35, 0.44); win.rotation.x = -0.15;
+    const glass = addMesh(body, new THREE.CircleGeometry(0.16, 32), C.navy); glass.position.set(0, 1.35, 0.425); glass.rotation.x = -0.15;
+    for (let i = 0; i < 3; i++) {
+      const s = new THREE.Shape(); s.moveTo(0, 0.75); s.lineTo(0.42, 0.12); s.lineTo(0.48, -0.3); s.lineTo(0.05, 0.0); s.closePath();
+      const fg = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false }); fg.translate(0.33, 0.32, -0.06);
+      const fin = addMesh(body, fg, C.red); fin.rotation.y = (i / 3) * Math.PI * 2 + 0.5;
+    }
+    const nozzle = addMesh(body, new THREE.CylinderGeometry(0.2, 0.28, 0.25, 24), C.navy); nozzle.position.y = 0.2;
+    flame = new THREE.Group(); flame.position.y = 0.08; body.add(flame);
+    const f1 = addMesh(flame, new THREE.ConeGeometry(0.3, 1.1, 20), C.yellow, { unlit: true, noShadow: true }); f1.rotation.x = Math.PI; f1.position.y = -0.55;
+    const f2 = addMesh(flame, new THREE.ConeGeometry(0.16, 0.6, 16), C.red, { unlit: true, noShadow: true }); f2.rotation.x = Math.PI; f2.position.y = -0.32; f2.position.z = 0.06;
+    const pad = addMesh(scene, new THREE.TorusGeometry(0.95, 0.09, 10, 48), C.red, { noShadow: true }); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.02;
+    const padIn = addMesh(scene, new THREE.CylinderGeometry(0.85, 0.85, 0.04, 48), C.yellow, { noShadow: true }); padIn.position.y = 0.0;
+    // smoke puffs (cream, cel shaded)
+    for (let i = 0; i < 9; i++) {
+      const p = addMesh(scene, new THREE.IcosahedronGeometry(0.5, 2), i % 3 ? C.cream : C.white);
+      const a = (i / 9) * Math.PI * 2 + 0.3; p.userData.dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); p.userData.s = 0.6 + rand(i) * 0.6; puffs.push(p);
+    }
+    // little stars on the stage
+    const sun = new THREE.DirectionalLight('#ffffff', Math.PI * 1.0); sun.position.set(-3.5, 6, 4); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 8, bottom: -5, near: 0.5, far: 20 });
+    sun.shadow.bias = -0.0008; scene.add(sun);
+    scene.add(new THREE.AmbientLight('#ffffff', Math.PI * 0.16));
+    camera.fov = 36; camera.updateProjectionMatrix();
+    const opt = { type: THREE.HalfFloatType };
+    rtCol = new THREE.WebGLRenderTarget(W, H, opt); rtLit = new THREE.WebGLRenderTarget(W, H, opt); rtN = new THREE.WebGLRenderTarget(W, H, opt);
+    const nrmMat = new THREE.ShaderMaterial({
+      vertexShader: 'varying vec3 vN; varying float vD; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.); vD = -mv.z; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying vec3 vN; varying float vD; void main(){ gl_FragColor = vec4(normalize(vN) * 0.5 + 0.5, vD / 40.0); }',
+    });
+    meshes.forEach((m) => { m.userData.nrm = nrmMat; });
+    quadMat = new THREE.ShaderMaterial({ uniforms: { tCol: { value: rtCol.texture }, tLit: { value: rtLit.texture }, tN: { value: rtN.texture }, tCap: { value: capTex() },
+      res: { value: new THREE.Vector2(W, H) }, capS: { value: 0 }, capRot: { value: 0 }, imp: { value: 0 }, impC: { value: new THREE.Vector2(0.5, 0.3) } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FRAG });
+    quadScene = new THREE.Scene(); quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), quadMat));
+    quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const pass = (key, rt, clear, alpha) => {
+      meshes.forEach((m) => { m.material = m.userData[key]; });
+      renderer.setRenderTarget(rt); renderer.setClearColor(clear, alpha); renderer.clear(); renderer.render(scene, camera);
+    };
+    ctx.composer = { render: () => {
+      renderer.autoClear = false;
+      pass('col', rtCol, new THREE.Color(0, 0, 0), 0);
+      pass('lit', rtLit, new THREE.Color(1, 1, 1), 1);
+      pass('nrm', rtN, new THREE.Color(0.5, 0.5, 1.0), 1);
+      renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(quadScene, quadCam);
+      renderer.autoClear = true;
+    } };
+  },
+  frame(t, { camera }) {
+    // hops: [start, land, height]
+    const hops = [[0.0, 0.62, 1.25], [0.62, 1.36, 1.0], [1.36, 2.0, 0.6]];
+    let y = 0, vy = 0, squash = 0, impact = 0;
+    hops.forEach(([a, b, h]) => {
+      if (t >= a && t < b) { const u = (t - a) / (b - a); y = h * 4 * u * (1 - u); vy = h * 4 * (1 - 2 * u) / (b - a); }
+      const dt = t - b; squash += 0.38 * Math.exp(-Math.pow(dt / 0.07, 2)) * (h / 1.25);
+      if (dt > 0 && dt < 0.3) impact = Math.max(impact, 1 - dt / 0.3);
+    });
+    if (t < 0.08) squash += 0.3 * (1 - t / 0.08);
+    // crouch then lift-off
+    squash += 0.45 * Math.exp(-Math.pow((t - 2.3) / 0.12, 2));
+    const lift = ease.out(seg(t, 2.42, 3.7));
+    if (t > 2.42) { y = 3.1 * lift + 0.08 * Math.sin((t - 2.42) * 9) * lift; vy = 3.1 * 3 * Math.pow(1 - seg(t, 2.42, 3.7), 2) / 1.28; }
+    const stretch = Math.min(0.32, Math.abs(vy) * 0.055);
+    const sy = 1 + stretch - squash, sxz = 1 / Math.sqrt(Math.max(0.4, sy));
+    rocket.position.y = y; body.scale.set(sxz, sy, sxz);
+    rocket.rotation.z = 0.08 * Math.sin(t * 7.5) * (1 - lift) - 0.05 * lift; rocket.rotation.y = 0.35 + 0.6 * t;
+    // flame flickers on twos
+    const fk = rand(Math.floor(t * 15) + 3);
+    const on = seg(t, 2.25, 2.45);
+    flame.scale.set(on * (0.85 + 0.3 * fk), on * (0.8 + 0.6 * fk), on * (0.85 + 0.3 * fk));
+    flame.visible = on > 0.01;
+    // smoke puffs bloom from the pad
+    puffs.forEach((p, i) => {
+      const k = seg(t, 2.35 + i * 0.03, 3.5 + i * 0.05);
+      const r = 0.6 + 1.9 * ease.out(k) * p.userData.s;
+      p.position.set(p.userData.dir.x * r, 0.25 + 0.35 * ease.out(k) * (i % 2), p.userData.dir.z * r * 0.8);
+      const s = ease.out(seg(t, 2.35 + i * 0.03, 2.8 + i * 0.03)) * p.userData.s * (1 - 0.35 * seg(t, 3.6, 4.5));
+      p.scale.setScalar(Math.max(0.001, s)); p.visible = s > 0.002;
+    });
+    // camera: slow push, tilts up with the lift
+    const k = t / 4.5;
+    camera.position.set(2.2 - 1.1 * k, 1.7 + 1.6 * lift, 8.4 - 1.0 * ease.inOut(k) + 1.2 * lift);
+    camera.lookAt(0, 1.2 + 2.3 * lift, 0);
+    // caption pop with overshoot
+    const ck = seg(t, 2.75, 3.15);
+    const over = ck <= 0 ? 0 : 1 + 0.35 * Math.sin(ck * Math.PI) * (1 - ck) * 2.2;
+    quadMat.uniforms.capS.value = ck <= 0 ? 0 : (0.25 + 0.75 * ease.out(ck)) * over * (1 + 0.02 * Math.sin(t * 9));
+    quadMat.uniforms.capRot.value = -0.09 + 0.05 * Math.sin(ck * 6) * (1 - ck);
+    // impact lines centred on the pad
+    const v = new THREE.Vector3(0, 0, 0).project(camera);
+    quadMat.uniforms.impC.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5);
+    quadMat.uniforms.imp.value = impact * (t < 2.2 ? 1 : 0);
+  },
+});
+</script></body></html>

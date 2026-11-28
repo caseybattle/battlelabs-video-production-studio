@@ -1,0 +1,3676 @@
+{
+ "name": "Sorting Office proof",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "duration": 1.0,
+ "background": {
+  "type": "solid",
+  "color": "#efe4d2"
+ },
+ "world": {
+  "env": "studio",
+  "envIntensity": 0.3,
+  "exposure": 1.0,
+  "floor": false,
+  "shadowSoftness": 0.5,
+  "softShadows": true,
+  "fog": false,
+  "sky": false,
+  "unrealOutput": "plate"
+ },
+ "grade": {
+  "contrast": 1.05,
+  "saturation": 1.08,
+  "temperature": 0.02,
+  "vignette": 0.05,
+  "grain": 0.015,
+  "bloom": 0,
+  "sharpen": 0.15
+ },
+ "layers": [
+  {
+   "id": "caption",
+   "type": "text",
+   "props": {
+    "text": "Sorted while you sleep",
+    "font": "Inter",
+    "weight": "800",
+    "size": 40,
+    "color": "#1d1b18",
+    "bg": "#fbf6ea",
+    "bgOpacity": 1,
+    "bgPad": 22,
+    "bgRadius": 10,
+    "x": 0.598,
+    "y": 0.112,
+    "maxWidth": 0.84,
+    "align": "center",
+    "lineHeight": 1.0,
+    "reveal": "none",
+    "exit": "none",
+    "shadow": 0,
+    "glow": 0
+   }
+  },
+  {
+   "id": "back",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     -1.05
+    ],
+    "scale": [
+     7.1,
+     9.48,
+     0.1
+    ],
+    "color": "#dcb27e",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "top",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     4.64,
+     -0.45
+    ],
+    "scale": [
+     7.2,
+     0.2,
+     1.2
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "plinth",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     -4.74,
+     -0.45
+    ],
+    "scale": [
+     7.2,
+     0.4,
+     1.2
+    ],
+    "color": "#b98b58",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "shelf0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     -4.47,
+     -0.5
+    ],
+    "scale": [
+     6.7,
+     0.14,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "shelf1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     -2.98,
+     -0.5
+    ],
+    "scale": [
+     6.7,
+     0.14,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "shelf2",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     -1.49,
+     -0.5
+    ],
+    "scale": [
+     6.7,
+     0.14,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "shelf3",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0.0,
+     -0.5
+    ],
+    "scale": [
+     6.7,
+     0.14,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "shelf4",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     1.49,
+     -0.5
+    ],
+    "scale": [
+     6.7,
+     0.14,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "shelf5",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     2.98,
+     -0.5
+    ],
+    "scale": [
+     6.7,
+     0.14,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "shelf6",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     4.47,
+     -0.5
+    ],
+    "scale": [
+     6.7,
+     0.14,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "div0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -3.28,
+     0,
+     -0.5
+    ],
+    "scale": [
+     0.24,
+     9.08,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "div1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -1.64,
+     0,
+     -0.5
+    ],
+    "scale": [
+     0.14,
+     9.08,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "div2",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0,
+     0,
+     -0.5
+    ],
+    "scale": [
+     0.14,
+     9.08,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "div3",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     1.64,
+     0,
+     -0.5
+    ],
+    "scale": [
+     0.14,
+     9.08,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "div4",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     3.28,
+     0,
+     -0.5
+    ],
+    "scale": [
+     0.24,
+     9.08,
+     1.0
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "lab0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     3.22,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     3.22,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt0",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -2.46,
+     3.22,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "SCRIPT",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card0_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.51,
+     3.48,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "lab1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     3.22,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     3.22,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt1",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -0.82,
+     3.22,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "VOICE",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card1_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.87,
+     3.48,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#f3e3c4",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "card1_1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     3.445,
+     -0.58
+    ],
+    "scale": [
+     1.1,
+     0.75,
+     0.02
+    ],
+    "color": "#dfe9f2",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -9,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "lab2",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     3.22,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc2",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     3.22,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt2",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     0.82,
+     3.22,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "MUSIC",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "lab3",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     3.22,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc3",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     3.22,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt3",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     2.46,
+     3.22,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "EDIT",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card3_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.41,
+     3.48,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#e6efdf",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "tab",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     3.01,
+     3.22,
+     0.05
+    ],
+    "scale": [
+     0.16,
+     0.26,
+     0.05
+    ],
+    "color": "#e74c3c",
+    "metalness": 0.0,
+    "roughness": 0.5,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "lab4",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     1.73,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc4",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     1.73,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt4",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -2.46,
+     1.73,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "DESIGN",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card4_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.51,
+     1.99,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#f6dfd8",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "card4_1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     1.955,
+     -0.58
+    ],
+    "scale": [
+     1.1,
+     0.75,
+     0.02
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -9,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "lab5",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     1.73,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc5",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     1.73,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt5",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -0.82,
+     1.73,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "TYPE",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "lab6",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     1.73,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc6",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     1.73,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt6",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     0.82,
+     1.73,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "COLOUR",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card6_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.77,
+     1.99,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#f3e3c4",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "lab7",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     1.73,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc7",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     1.73,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt7",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     2.46,
+     1.73,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "MOTION",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "lab8",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     0.24,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc8",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     0.24,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt8",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -2.46,
+     0.24,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "ADS",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "lab9",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     0.24,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc9",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     0.24,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt9",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -0.82,
+     0.24,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "POSTS",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card9_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.87,
+     0.5,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#f6dfd8",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "lab10",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     0.24,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc10",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     0.24,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt10",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     0.82,
+     0.24,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "REELS",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card10_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.77,
+     0.5,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "card10_1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     0.465,
+     -0.58
+    ],
+    "scale": [
+     1.1,
+     0.75,
+     0.02
+    ],
+    "color": "#f3e3c4",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -9,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "lab11",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     0.24,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc11",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     0.24,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt11",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     2.46,
+     0.24,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "EMAIL",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "lab12",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     -1.25,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc12",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     -1.25,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt12",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -2.46,
+     -1.25,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "SITE",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "lab13",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     -1.25,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc13",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     -1.25,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt13",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -0.82,
+     -1.25,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "SHOP",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card13_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.87,
+     -0.99,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#e6efdf",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "card13_1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     -1.025,
+     -0.58
+    ],
+    "scale": [
+     1.1,
+     0.75,
+     0.02
+    ],
+    "color": "#f6dfd8",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -9,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "lab14",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     -1.25,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc14",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     -1.25,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt14",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     0.82,
+     -1.25,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "BLOG",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "lab15",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     -1.25,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc15",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     -1.25,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt15",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     2.46,
+     -1.25,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "SEO",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "lab16",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     -2.74,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc16",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     -2.74,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt16",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -2.46,
+     -2.74,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "BRAND",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card16_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.51,
+     -2.48,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#f3e3c4",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "card16_1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     -2.515,
+     -0.58
+    ],
+    "scale": [
+     1.1,
+     0.75,
+     0.02
+    ],
+    "color": "#dfe9f2",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -9,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "lab17",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     -2.74,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc17",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     -2.74,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt17",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -0.82,
+     -2.74,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "PITCH",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card17_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.87,
+     -2.48,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#dfe9f2",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "card17_1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     -2.515,
+     -0.58
+    ],
+    "scale": [
+     1.1,
+     0.75,
+     0.02
+    ],
+    "color": "#e6efdf",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -9,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "card17_2",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.77,
+     -2.55,
+     -0.76
+    ],
+    "scale": [
+     1.05,
+     0.68,
+     0.02
+    ],
+    "color": "#f6dfd8",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -4,
+     0,
+     2
+    ]
+   }
+  },
+  {
+   "id": "lab18",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     -2.74,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc18",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     -2.74,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt18",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     0.82,
+     -2.74,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "DECKS",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "lab19",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     -2.74,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc19",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     -2.74,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt19",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     2.46,
+     -2.74,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "PRINT",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card19_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.41,
+     -2.48,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#f6dfd8",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "card19_1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     -2.515,
+     -0.58
+    ],
+    "scale": [
+     1.1,
+     0.75,
+     0.02
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -9,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "lab20",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     -4.23,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc20",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     -4.23,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt20",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -2.46,
+     -4.23,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "IDEAS",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card20_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.51,
+     -3.97,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "card20_1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.46,
+     -4.005,
+     -0.58
+    ],
+    "scale": [
+     1.1,
+     0.75,
+     0.02
+    ],
+    "color": "#f3e3c4",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -9,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "card20_2",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -2.41,
+     -4.04,
+     -0.76
+    ],
+    "scale": [
+     1.05,
+     0.68,
+     0.02
+    ],
+    "color": "#dfe9f2",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -4,
+     0,
+     2
+    ]
+   }
+  },
+  {
+   "id": "lab21",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     -4.23,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc21",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.82,
+     -4.23,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt21",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -0.82,
+     -4.23,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "NOTES",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "lab22",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     -4.23,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc22",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     -4.23,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt22",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     0.82,
+     -4.23,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "DRAFTS",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "card22_0",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.77,
+     -3.97,
+     -0.4
+    ],
+    "scale": [
+     1.15,
+     0.82,
+     0.02
+    ],
+    "color": "#dfe9f2",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -14,
+     0,
+     -2
+    ]
+   }
+  },
+  {
+   "id": "card22_1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.82,
+     -4.005,
+     -0.58
+    ],
+    "scale": [
+     1.1,
+     0.75,
+     0.02
+    ],
+    "color": "#e6efdf",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     -9,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "lab23",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     -4.23,
+     0.02
+    ],
+    "scale": [
+     0.92,
+     0.26,
+     0.04
+    ],
+    "color": "#c8a86a",
+    "metalness": 0.9,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labc23",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     2.46,
+     -4.23,
+     0.045
+    ],
+    "scale": [
+     0.8,
+     0.17,
+     0.01
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "labt23",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     2.46,
+     -4.23,
+     0.055
+    ],
+    "scale": [
+     0.12,
+     0.12,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "text3d": "LIVE",
+    "depth3d": 0.004
+   }
+  },
+  {
+   "id": "chute",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.3117,
+     6.075,
+     0.5
+    ],
+    "scale": [
+     5.6,
+     1.3,
+     0.1
+    ],
+    "color": "#c99a64",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -33
+    ],
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "chute_lo",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.0586,
+     5.5047,
+     0.62
+    ],
+    "scale": [
+     5.6,
+     0.1,
+     0.3
+    ],
+    "color": "#b88a57",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -33
+    ],
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "chute_hi",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.6821,
+     6.6453,
+     0.62
+    ],
+    "scale": [
+     5.6,
+     0.1,
+     0.3
+    ],
+    "color": "#b88a57",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -33
+    ],
+    "texture": "tex/sorting-office_oak.png"
+   }
+  },
+  {
+   "id": "ride",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.9407,
+     5.6665,
+     0.58
+    ],
+    "scale": [
+     1.15,
+     0.85,
+     0.02
+    ],
+    "color": "#fbf6ea",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -29
+    ]
+   }
+  },
+  {
+   "id": "key",
+   "type": "light",
+   "props": {
+    "kind": "directional",
+    "intensity": 3.8,
+    "color": "#ffdfb0",
+    "position": [
+     -7.0,
+     8.0,
+     7.0
+    ],
+    "target": [
+     0.25,
+     1.3,
+     0
+    ],
+    "castShadow": true
+   }
+  },
+  {
+   "id": "fill",
+   "type": "light",
+   "props": {
+    "kind": "hemisphere",
+    "intensity": 0.7,
+    "color": "#fbf4e8",
+    "groundColor": "#e0cfb2",
+    "castShadow": false
+   }
+  },
+  {
+   "id": "camera",
+   "type": "camera",
+   "props": {
+    "position": [
+     2.9,
+     2.0,
+     21.5
+    ],
+    "target": [
+     0.25,
+     1.3,
+     0
+    ],
+    "fov": 30,
+    "dof": false
+   }
+  }
+ ]
+}

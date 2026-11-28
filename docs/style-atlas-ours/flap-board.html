@@ -1,0 +1,148 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Flap Board</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Flap Board (our style): a station departure board in a brushed-steel housing under warm hall light. Every module
+// is a real split flap: the upper half of the current character falls over the hinge and becomes the lower half of
+// the next, at eighteen flips a second, until each row spells one of our lines. Amber header, row lamps, globes.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:-', AC = 8, AR = 5, L = CHARS.length;
+const LINES = ['IDEA', 'SKETCH', 'BUILD', 'TEST', 'SHIP IT', 'REPEAT'];
+const NC = 7, NR = LINES.length, MW = 0.46, MH = 0.74, GX = 0.05, GY = 0.1, DT = 1 / 18;
+let mods = [], lamps = [];
+
+function cellUV(ch) { const k = Math.max(0, CHARS.indexOf(ch)); return [(k % AC) / AC, 1 - (Math.floor(k / AC) + 1) / AR]; }
+// a half-flap plane with stored char-space uvs (u 0..1 across, v 0..1 bottom to top of the whole character)
+function half(top, back) {
+  const g = new THREE.PlaneGeometry(MW, MH / 2); g.translate(0, top ? MH / 4 : -MH / 4, 0);
+  if (back) g.rotateY(Math.PI);
+  const p = g.attributes.position, base = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    base[i * 2] = (x + MW / 2) / MW; base[i * 2 + 1] = back ? (-y + MH / 2) / MH : (y + MH / 2) / MH;
+  }
+  g.userData.base = base; return g;
+}
+function setChar(mesh, ch) {
+  if (mesh.userData.ch === ch) return; mesh.userData.ch = ch;
+  const g = mesh.geometry, uv = g.attributes.uv, b = g.userData.base, [cu, cv] = cellUV(ch);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, cu + b[i * 2] / AC * 0.98 + 0.01 / AC, cv + b[i * 2 + 1] / AR * 0.98 + 0.01 / AR);
+  uv.needsUpdate = true;
+}
+
+clip({
+  duration: 4.6,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.05;
+    scene.background = new THREE.Color('#120c08');
+    // character atlas: white condensed caps on black flaps, split line, faint top sheen
+    const atlas = canvasTex(1024, 1280, (g, w, h) => {
+      const cw = w / AC, ch = h / AR;
+      for (let k = 0; k < AC * AR; k++) {
+        const x = (k % AC) * cw, y = Math.floor(k / AC) * ch;
+        const grd = g.createLinearGradient(0, y, 0, y + ch); grd.addColorStop(0, '#26262a'); grd.addColorStop(0.5, '#141416'); grd.addColorStop(0.5, '#0c0c0e'); grd.addColorStop(1, '#1a1a1d');
+        g.fillStyle = grd; g.fillRect(x, y, cw, ch);
+        if (k < L) {
+          g.fillStyle = '#f4f1ea'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.font = 'bold 188px "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+          g.save(); g.translate(x + cw / 2, y + ch / 2 + 8); g.scale(0.82, 1.08); g.fillText(CHARS[k], 0, 0); g.restore();
+        }
+        g.fillStyle = '#000'; g.fillRect(x, y + ch / 2 - 3, cw, 6);
+        g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(x + 4, y + 4, cw - 8, 3);
+      }
+    });
+    atlas.anisotropy = 8;
+    const flapMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.42, metalness: 0.05 });
+    // environment for the steel
+    const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.background = new THREE.Color('#2a1d12');
+    [[0, 4, -3, '#ffd59a', 8, 2], [-5, 2, 2, '#ffb060', 3, 3], [5, 1, 3, '#806040', 4, 4]].forEach(([x, y, z, c, w, hh]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); });
+    scene.environment = pm.fromScene(es, 0.04).texture;
+    const BW = NC * (MW + GX) + 0.5, BH = NR * (MH + GY) + 0.3;
+    const ox = -(NC - 1) * (MW + GX) / 2, oy = (NR - 1) * (MH + GY) / 2 - 0.15;
+    // housing: brushed steel frame, dark recessed back, slot rails
+    const brushed = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#9a9ca0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = 130 + rand(i) * 90; g.strokeStyle = `rgba(${v},${v},${v + 4},0.25)`; g.beginPath(); const y = rand(i * 3.3) * h; g.moveTo(0, y); g.lineTo(w, y + rand(i) * 2); g.stroke(); } }, { repeat: [3, 1] });
+    const steel = new THREE.MeshStandardMaterial({ map: brushed, color: '#d8d4cc', metalness: 0.85, roughness: 0.45 });
+    const dark = new THREE.MeshStandardMaterial({ color: '#0a0a0b', roughness: 0.7, metalness: 0.3 });
+    const back = new THREE.Mesh(new THREE.BoxGeometry(BW, BH + 1.1, 0.2), dark); back.position.set(0, 0.4, -0.2); scene.add(back);
+    const bar = (w, h, x, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.34), steel); m.position.set(x, y, -0.02); m.castShadow = true; scene.add(m); };
+    bar(BW + 0.3, 0.16, 0, oy + MH / 2 + 0.95); bar(BW + 0.3, 0.16, 0, -BH / 2 - 0.12 - 0.15 + 0.15 - 0.1);
+    bar(0.16, BH + 1.35, -BW / 2 - 0.07, 0.4); bar(0.16, BH + 1.35, BW / 2 + 0.07, 0.4);
+    for (let r = 0; r <= NR; r++) { const m = new THREE.Mesh(new THREE.BoxGeometry(BW - 0.2, 0.03, 0.08), steel); m.position.set(0, oy + MH / 2 + GY / 2 - r * (MH + GY), 0.02); scene.add(m); }
+    // amber header painted on the housing (glowing dot-matrix style)
+    const head = canvasTex(1024, 128, (g, w, h) => {
+      g.fillStyle = '#0b0805'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffb02e'; g.font = 'bold 84px "Arial Narrow", Arial, sans-serif'; g.textBaseline = 'middle';
+      g.fillText('NOW BUILDING', 28, h / 2 + 4); g.textAlign = 'right'; g.fillText('14', w - 28, h / 2 + 4);
+      g.fillStyle = 'rgba(0,0,0,0.55)'; for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 2, h); for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 2);
+    });
+    const header = new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.3, (BW - 0.3) / 8), new THREE.MeshBasicMaterial({ map: head, color: new THREE.Color(1.6, 1.4, 1.2) }));
+    header.position.set(0, oy + MH / 2 + 0.48, 0.0); scene.add(header);
+    // modules
+    for (let r = 0; r < NR; r++) {
+      const text = LINES[r].padEnd(NC, ' ');
+      for (let c = 0; c < NC; c++) {
+        const tgt = CHARS.indexOf(text[c]);
+        const steps = text[c] === ' ' ? Math.floor(rand(r * 31 + c) * 5) : 10 + Math.floor(rand(r * 17 + c * 3) * 16);
+        const start = 0.25 + c * 0.05 + r * 0.11 + rand(r * 7 + c * 11) * 0.12;
+        const seq = []; for (let s = 0; s <= steps; s++) seq.push(CHARS[((tgt - steps + s) % L + L) % L]);
+        const g = new THREE.Group(); g.position.set(ox + c * (MW + GX), oy - r * (MH + GY), 0); scene.add(g);
+        const top = new THREE.Mesh(half(true, false), flapMat), bot = new THREE.Mesh(half(false, false), flapMat);
+        const flap = new THREE.Group(); flap.position.z = 0.012; g.add(top, bot, flap);
+        const fFront = new THREE.Mesh(half(true, false), flapMat), fBack = new THREE.Mesh(half(true, true), flapMat);
+        flap.add(fFront, fBack);
+        // dark hinge pins
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, MW + 0.03, 6), dark); pin.rotation.z = Math.PI / 2; pin.position.z = 0.01; g.add(pin);
+        mods.push({ top, bot, flap, fFront, fBack, seq, start });
+      }
+      // row lamp at the right end
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 10), new THREE.MeshBasicMaterial({ color: '#000' }));
+      lamp.position.set(ox + NC * (MW + GX) - 0.12, oy - r * (MH + GY), 0.05); scene.add(lamp); lamps.push(lamp);
+    }
+    // the hall: dark panelled wall and warm globe pendants
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.MeshStandardMaterial({ color: '#3a2618', roughness: 0.9 })); wall.position.z = -3; scene.add(wall);
+    const globeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 2.0, 1.0) });
+    [[-3.6, 4.6, 1.5], [3.2, 4.9, 0.6], [-1.0, 5.6, -1.6], [4.6, 3.6, -2.2], [-4.8, 2.2, -2.4]].forEach(([x, y, z]) => {
+      const gl = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), globeMat); gl.position.set(x, y, z); scene.add(gl);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 6, 6), dark); rod.position.set(x, y + 3.3, z); scene.add(rod);
+    });
+    // warm station light from above-front, soft amber fill
+    const key = new THREE.SpotLight('#ffcf8f', 60, 30, 0.6, 0.6, 1.2); key.position.set(-2.5, 6.5, 6); key.target.position.set(0.4, -0.3, 0);
+    key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; scene.add(key, key.target);
+    scene.add(new THREE.HemisphereLight('#ffd7a0', '#2a1608', 0.35));
+    camera.fov = 46; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.55, 0.5, 0.97));
+    composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, { camera }) {
+    mods.forEach((m) => {
+      const steps = m.seq.length - 1, x = (t - m.start) / DT;
+      const n = Math.max(0, Math.min(steps, Math.floor(x))), ph = x - Math.floor(x);
+      const a = m.seq[n];
+      if (x < 0 || n >= steps) { setChar(m.top, a); setChar(m.bot, a); m.flap.visible = false; return; }
+      const b = m.seq[n + 1];
+      setChar(m.top, b); setChar(m.bot, a); setChar(m.fFront, a); setChar(m.fBack, b);
+      m.flap.visible = true; m.flap.rotation.x = Math.PI * Math.pow(ph, 1.6);    // falls, accelerating under gravity
+    });
+    // row lamps: dark while the row is flipping, then green, one amber blinking
+    lamps.forEach((l, r) => {
+      const done = mods.slice(r * NC, r * NC + NC).every((m) => t > m.start + (m.seq.length - 1) * DT + 0.05);
+      const blink = r === 2 ? (Math.floor(t * 3) % 2 ? 1 : 0.25) : 1;
+      if (!done) l.material.color.setRGB(0.12, 0.04, 0.02); else if (r === 2) l.material.color.setRGB(3.2 * blink, 1.6 * blink, 0.2 * blink); else l.material.color.setRGB(0.3, 2.6, 0.6);
+    });
+    // slow dolly: from lower-left, looking slightly up, drifting right and in
+    const k = ease.inOut(t / 4.6);
+    camera.position.set(-3.0 + 1.8 * k, -1.0 + 0.5 * k, 9.1 - 0.8 * k);
+    camera.lookAt(0.1, 0.35, 0);
+  },
+});
+</script></body></html>

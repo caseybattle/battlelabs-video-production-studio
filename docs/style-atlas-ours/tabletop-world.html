@@ -1,0 +1,134 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tabletop World</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Tabletop World (our style): a whole little town on one thick floating tile, seen through a true isometric
+// (orthographic) camera, hanging in a saturated blue sky with chunky clouds above and below it. Hard midday sun,
+// crisp toy shadows, candy-bright paint. A toy car laps the road, a windmill turns, the tile slowly rotates.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const DUR = 4.8, S = 5;                 // tile side
+let world, car, road, blades, clouds = [], ortho;
+
+function flat(col, rough = 0.75) { return new THREE.MeshStandardMaterial({ color: col, roughness: rough, flatShading: false }); }
+function sh(m) { m.castShadow = m.receiveShadow = true; return m; }
+
+function house(x, z, w, d, h, wall, roof, ry = 0) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
+  const body = sh(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, 0.07), flat(wall))); body.position.y = h / 2; g.add(body);
+  const tri = new THREE.Shape(); tri.moveTo(-w / 2 - 0.08, 0); tri.lineTo(w / 2 + 0.08, 0); tri.lineTo(0, w * 0.55); tri.closePath();
+  const rg = new THREE.ExtrudeGeometry(tri, { depth: d + 0.16, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }); rg.translate(0, 0, -(d + 0.16) / 2);
+  const r = sh(new THREE.Mesh(rg, flat(roof, 0.6))); r.position.y = h; g.add(r);
+  // windows and a door
+  const win = flat('#1f3a6b', 0.3);
+  for (let i = 0; i < 2; i++) { const wdw = new THREE.Mesh(new THREE.BoxGeometry(w * 0.18, h * 0.22, 0.02), win); wdw.position.set((i ? 1 : -1) * w * 0.22, h * 0.62, d / 2 + 0.005); g.add(wdw); }
+  const door = new THREE.Mesh(new THREE.BoxGeometry(w * 0.2, h * 0.38, 0.02), flat('#7a3b1d')); door.position.set(0, h * 0.19, d / 2 + 0.005); g.add(door);
+  return g;
+}
+function tree(x, z, s, col) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const trunk = sh(new THREE.Mesh(new THREE.CylinderGeometry(0.05 * s, 0.07 * s, 0.4 * s, 8), flat('#8a5228'))); trunk.position.y = 0.2 * s; g.add(trunk);
+  const crown = sh(new THREE.Mesh(new THREE.SphereGeometry(0.32 * s, 16, 12), flat(col, 0.7))); crown.position.y = 0.62 * s; crown.scale.y = 1.15; g.add(crown);
+  return g;
+}
+
+clip({
+  duration: DUR,
+  async setup(ctx) {
+    const { scene, renderer } = ctx;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    const bc = document.createElement('canvas'); bc.width = 360; bc.height = 640; const bg = bc.getContext('2d');
+    const lg = bg.createLinearGradient(0, 0, 0, 640); lg.addColorStop(0, '#1f7fe8'); lg.addColorStop(0.6, '#56b4ff'); lg.addColorStop(1, '#a8dcff');
+    bg.fillStyle = lg; bg.fillRect(0, 0, 360, 640);
+    const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; scene.background = bt;
+    world = new THREE.Group(); scene.add(world);
+    // the tile: grass top, striped earth sides, a rocky root underneath
+    const strata = canvasTex(512, 256, (g, w, h) => {
+      const bands = [['#4fbf3c', 0.14], ['#8a5a2b', 0.3], ['#a86c33', 0.2], ['#6e4523', 0.18], ['#5b5b66', 0.18]]; let y = 0;
+      bands.forEach(([c, f]) => { g.fillStyle = c; g.fillRect(0, y, w, h * f + 1); y += h * f; });
+      for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(0,0,0,${0.08 + rand(i) * 0.1})`; g.beginPath(); g.arc(rand(i + 5) * w, h * 0.2 + rand(i + 9) * h * 0.8, 3 + rand(i + 2) * 7, 0, Math.PI * 2); g.fill(); }
+    });
+    const side = new THREE.MeshStandardMaterial({ map: strata, roughness: 0.9 });
+    const grass = new THREE.MeshStandardMaterial({ color: '#58d043', roughness: 0.85 });
+    const tile = sh(new THREE.Mesh(new RoundedBoxGeometry(S, 1.3, S, 3, 0.08), [side, side, grass, side, side, side])); tile.position.y = -0.65; world.add(tile);
+    const root = new THREE.Mesh(new THREE.ConeGeometry(S * 0.48, 1.8, 7), new THREE.MeshStandardMaterial({ color: '#6b6a74', roughness: 1, flatShading: true }));
+    root.rotation.x = Math.PI; root.position.y = -2.2; world.add(root);
+    // road loop
+    const shape = new THREE.Shape(), r = 0.6, a = 1.75;
+    shape.moveTo(-a + r, -a); shape.lineTo(a - r, -a); shape.quadraticCurveTo(a, -a, a, -a + r); shape.lineTo(a, a - r); shape.quadraticCurveTo(a, a, a - r, a);
+    shape.lineTo(-a + r, a); shape.quadraticCurveTo(-a, a, -a, a - r); shape.lineTo(-a, -a + r); shape.quadraticCurveTo(-a, -a, -a + r, -a);
+    const inner = new THREE.Path(), b = 1.32, ri = 0.3;
+    inner.moveTo(-b + ri, -b); inner.lineTo(b - ri, -b); inner.quadraticCurveTo(b, -b, b, -b + ri); inner.lineTo(b, b - ri); inner.quadraticCurveTo(b, b, b - ri, b);
+    inner.lineTo(-b + ri, b); inner.quadraticCurveTo(-b, b, -b, b - ri); inner.lineTo(-b, -b + ri); inner.quadraticCurveTo(-b, -b, -b + ri, -b);
+    shape.holes.push(inner);
+    const roadM = new THREE.Mesh(new THREE.ShapeGeometry(shape, 12), flat('#3a3f4a', 0.9)); roadM.rotation.x = -Math.PI / 2; roadM.position.y = 0.012; roadM.receiveShadow = true; world.add(roadM);
+    // centre-line path for the car and dashes
+    const m = 1.535, rr = 0.45, pts = [];
+    const corner = (cx, cz, a0) => { for (let i = 0; i <= 8; i++) { const an = a0 + (i / 8) * Math.PI / 2; pts.push(new THREE.Vector3(cx + Math.cos(an) * rr, 0, cz + Math.sin(an) * rr)); } };
+    corner(m - rr, m - rr, 0); corner(-m + rr, m - rr, Math.PI / 2); corner(-m + rr, -m + rr, Math.PI); corner(m - rr, -m + rr, Math.PI * 1.5);
+    road = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.2);
+    const dashM = flat('#ffffff', 0.6);
+    for (let i = 0; i < 28; i++) { const u = i / 28, p = road.getPointAt(u), tg = road.getTangentAt(u); const d = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.01, 0.16), dashM); d.position.set(p.x, 0.02, p.z); d.rotation.y = Math.atan2(tg.x, tg.z); world.add(d); }
+    // toy car
+    car = new THREE.Group(); world.add(car);
+    const cb = sh(new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.16, 0.5, 3, 0.06), flat('#ff3b30', 0.4))); cb.position.y = 0.15; car.add(cb);
+    const cab = sh(new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.13, 0.26, 3, 0.05), flat('#ffffff', 0.4))); cab.position.set(0, 0.27, -0.03); car.add(cab);
+    const wheelG = new THREE.CylinderGeometry(0.06, 0.06, 0.05, 14); wheelG.rotateZ(Math.PI / 2);
+    [[-0.14, 0.16], [0.14, 0.16], [-0.14, -0.16], [0.14, -0.16]].forEach(([x, z]) => { const w = new THREE.Mesh(wheelG, flat('#15171c', 0.6)); w.position.set(x, 0.07, z); car.add(w); });
+    // town in the middle and around the edges
+    world.add(house(-0.45, -0.35, 0.8, 0.7, 0.75, '#ffd23f', '#e8452c', 0.1));
+    world.add(house(0.55, -0.4, 0.62, 0.62, 1.15, '#ffffff', '#2f6bff', -0.2));
+    world.add(house(0.4, 0.62, 0.7, 0.55, 0.6, '#ff8fc2', '#7a3fd1', Math.PI / 2));
+    world.add(house(-2.15, 2.0, 0.55, 0.5, 0.55, '#ffffff', '#ff7a1a', 0.6));
+    world.add(house(2.1, -2.15, 0.6, 0.5, 0.7, '#7fd6ff', '#e8452c', -0.4));
+    // pond with lily pads
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40), new THREE.MeshStandardMaterial({ color: '#1fb5ff', roughness: 0.08, metalness: 0.1 }));
+    pond.rotation.x = -Math.PI / 2; pond.position.set(-0.55, 0.015, 0.65); pond.scale.set(1.25, 1, 1); pond.receiveShadow = true; world.add(pond);
+    [[-0.7, 0.55], [-0.35, 0.8]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), flat('#2fae3a')); l.rotation.x = -Math.PI / 2; l.position.set(x, 0.022, z); world.add(l); });
+    // trees
+    [[-2.2, -2.1, 1.1, '#2fae3a'], [-1.9, -2.3, 0.8, '#7bd63a'], [2.25, 2.1, 1.0, '#2fae3a'], [1.95, 2.3, 0.75, '#1f8f43'], [-2.25, 0.2, 0.9, '#7bd63a'],
+     [2.25, 0.4, 0.9, '#2fae3a'], [-0.05, 2.2, 0.85, '#1f8f43'], [0.2, -2.25, 0.8, '#7bd63a'], [-1.0, 0.1, 0.7, '#2fae3a'], [1.0, 0.1, 0.6, '#7bd63a']].forEach(([x, z, s, c]) => world.add(tree(x, z, s, c)));
+    // windmill on the corner
+    const mill = new THREE.Group(); mill.position.set(-2.05, 0, -0.95); world.add(mill);
+    const tower = sh(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 1.1, 10), flat('#ffffff'))); tower.position.y = 0.55; mill.add(tower);
+    const capM = sh(new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.28, 10), flat('#e8452c'))); capM.position.y = 1.24; mill.add(capM);
+    blades = new THREE.Group(); blades.position.set(0.2, 1.02, 0); blades.rotation.y = Math.PI / 2; mill.add(blades);
+    for (let i = 0; i < 4; i++) { const bl = sh(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.02), flat('#ffd23f'))); bl.position.y = 0.27; const piv = new THREE.Group(); piv.rotation.z = i * Math.PI / 2; piv.add(bl); blades.add(piv); }
+    // a billboard with our word
+    const sign = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff3b30'; g.fillRect(0, h - 22, w, 22); g.fillStyle = '#1b2440'; g.font = '900 64px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BUILD', w / 2, h * 0.42); });
+    const board = new THREE.Group(); board.position.set(2.05, 0, 1.05); board.rotation.y = -Math.PI / 4 - 0.2; world.add(board);
+    const panel = sh(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 0.05), [flat('#ddd'), flat('#ddd'), flat('#ddd'), flat('#ddd'), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.5 }), flat('#ddd')]));
+    panel.position.y = 0.72; board.add(panel);
+    [-0.3, 0.3].forEach((x) => { const pst = sh(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 8), flat('#555'))); pst.position.set(x, 0.25, 0); board.add(pst); });
+    // chunky clouds, some above and some below the tile
+    const cloudM = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, emissive: '#dbe8f7', emissiveIntensity: 0.45 });
+    [[-3.4, 3.4, -2, 1.0], [4.4, 4.2, -2, 0.8], [-3.0, -3.0, 2, 0.9], [3.2, -3.8, -1, 1.1], [0.4, 4.6, -3, 0.7], [-0.6, -5.0, 0, 0.8]].forEach(([x, y, z, s], i) => {
+      const c = new THREE.Group(); c.position.set(x, y, z); c.scale.setScalar(s);
+      [[0, 0, 0, 0.7], [0.65, -0.1, 0.1, 0.5], [-0.62, -0.12, 0, 0.5], [0.25, 0.35, -0.1, 0.48]].forEach(([a, bb, cc, r]) => { const p = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), cloudM); p.position.set(a, bb, cc); p.scale.y = 0.8; c.add(p); });
+      scene.add(c); clouds.push({ c, x0: x, sp: 0.15 + rand(i) * 0.2 });
+    });
+    // hard sun + sky fill
+    const sun = new THREE.DirectionalLight('#fff6dc', 2.3); sun.position.set(-5, 9, 3);
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 25 }); sun.shadow.bias = -0.0006;
+    scene.add(sun); scene.add(new THREE.HemisphereLight('#bfe4ff', '#5a7a3a', 0.95));
+    // true isometric camera
+    const fh = 13.2; ortho = new THREE.OrthographicCamera(-fh * W / H / 2, fh * W / H / 2, fh / 2, -fh / 2, 0.1, 100);
+    ctx.composer = { render: () => renderer.render(scene, ortho) };
+  },
+  frame(t) {
+    world.rotation.y = 0.15 + t * 0.12;
+    world.position.y = 0.25 + 0.08 * Math.sin(t * 1.3);
+    const u = (t / DUR * 1.25 + 0.1) % 1, p = road.getPointAt(u), tg = road.getTangentAt(u);
+    car.position.set(p.x + tg.z * 0.1, 0.0, p.z - tg.x * 0.1); car.rotation.y = Math.atan2(tg.x, tg.z);
+    car.position.y = Math.abs(Math.sin(t * 22)) * 0.012;
+    blades.rotation.z = -t * 2.6;
+    clouds.forEach((c) => { c.c.position.x = c.x0 + c.sp * t; });
+    const k = ease.inOut(t / DUR), ang = Math.PI / 4 + 0.05 - 0.1 * k;
+    ortho.position.set(Math.sin(ang) * 30, 22 + 1.5 * k, Math.cos(ang) * 30); ortho.lookAt(0, 0.05, 0);
+    ortho.zoom = 1.0 + 0.08 * k; ortho.updateProjectionMatrix();
+  },
+});
+</script></body></html>

@@ -1,0 +1,182 @@
+<title>Motion Foundry</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" id="gfonts" href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Space+Grotesk:wght@300..700&family=JetBrains+Mono:wght@100..800&family=Bebas+Neue&family=Anton&family=Oswald:wght@200..700&family=Archivo+Black&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700;1,900&family=Bodoni+Moda:ital,wght@0,400..900;1,400..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=DM+Serif+Display:ital@0;1&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700;1,900&family=Satisfy&family=Caveat:wght@400..700&family=Permanent+Marker&display=swap">
+<style>
+/*STYLE*/
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "mp4-muxer": "https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.mjs",
+  "webm-muxer": "https://cdn.jsdelivr.net/npm/webm-muxer@5.1.3/build/webm-muxer.mjs",
+  "gifenc": "https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js",
+  "fflate": "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"
+} }
+</script>
+
+<div id="app">
+  <header id="top">
+    <div class="brand"><i></i>Motion Foundry</div>
+    <input id="sceneName" class="field" aria-label="Scene name">
+    <select id="sizeSel" class="field" aria-label="Frame size">
+      <option value="1080x1920">9:16 · 1080×1920</option>
+      <option value="1080x1350">4:5 · 1080×1350</option>
+      <option value="1080x1080">1:1 · 1080×1080</option>
+      <option value="1920x1080">16:9 · 1920×1080</option>
+      <option value="3840x2160">16:9 · 3840×2160</option>
+      <option value="2160x3840">9:16 · 2160×3840</option>
+    </select>
+    <select id="fpsSel" class="field" aria-label="Frame rate">
+      <option value="24">24 fps</option><option value="25">25 fps</option><option value="30">30 fps</option><option value="50">50 fps</option><option value="60">60 fps</option>
+    </select>
+    <label class="lbl" for="durIn">Length</label>
+    <input id="durIn" class="field" type="number" min="0.5" max="600" step="0.5" style="width:64px" aria-label="Duration in seconds">
+    <div class="sep"></div>
+    <select id="tplSel" class="field" aria-label="Start from a template"><option value="">Templates…</option></select>
+    <button class="btn icon" id="undoBtn" title="Undo (Ctrl+Z)">↶</button>
+    <button class="btn icon" id="redoBtn" title="Redo (Ctrl+Shift+Z)">↷</button>
+    <button class="btn warn" id="probBtn" hidden title="Show problems found in this scene"></button>
+    <div class="grow"></div>
+    <button class="btn" id="openBtn" title="Open a .json scene">Open</button>
+    <button class="btn" id="saveBtn" title="Save the scene as .json">Save</button>
+    <button class="btn" id="jsonBtn" title="Edit the scene as JSON">JSON</button>
+    <button class="btn" id="themeBtn" title="Switch light / dark">◐</button>
+    <button class="btn primary" id="renderBtn">Render</button>
+  </header>
+
+  <aside id="left" class="panel">
+    <div class="phead">Add</div>
+    <div class="addgrid">
+      <button class="btn" data-add="text">Text</button>
+      <button class="btn" data-add="shape">Shape</button>
+      <button class="btn" data-add="captions">Captions</button>
+      <button class="btn" data-add="image">Image</button>
+      <button class="btn" data-add="video">Video</button>
+      <button class="btn" data-add="audio">Audio</button>
+      <button class="btn" data-add="mesh">3D Shape</button>
+      <button class="btn" data-add="model">3D Model</button>
+      <button class="btn" data-add="light">Light</button>
+      <button class="btn" data-add="particles" title="Confetti, sparks, snow, bubbles, dust">Particles</button>
+      <button class="btn" data-add="null" title="Invisible 2D parent: move a group of layers together">2D Null</button>
+      <button class="btn" data-add="group" title="Invisible 3D parent: move a group of objects together">3D Null</button>
+      <button class="btn" data-add="camera" title="Another camera: give it a start/end time to cut to it">Camera</button>
+    </div>
+    <div class="phead"><span>Layers <span class="lbl">front → back</span></span><span class="lbl" id="layerCount"></span></div>
+    <ul id="layerList"></ul>
+  </aside>
+
+  <section id="stageWrap">
+    <div id="crumbs" hidden></div>
+    <div id="stage">
+      <div id="frameBox">
+        <canvas id="view"></canvas>
+        <canvas id="ui"></canvas>
+      </div>
+    </div>
+    <div id="stageBar">
+      <button class="btn on" id="shotCamBtn" title="See the shot as it will render">Shot camera</button>
+      <button class="btn" id="freeCamBtn" title="Orbit freely: drag to rotate, right-drag to pan, wheel to zoom">Free camera</button>
+      <button class="btn" id="capCamBtn" title="Write the free camera's view as a camera keyframe at the playhead">Key this view</button>
+      <div class="sep"></div>
+      <button class="btn" id="safeBtn" title="Show areas covered by Reels/TikTok UI">Safe zones</button>
+      <button class="btn" id="gridBtn" title="Rule-of-thirds guides">Guides</button>
+      <button class="btn" id="stillBtn" title="Save the current frame as PNG">Still PNG</button>
+      <div class="sep"></div>
+      <button class="btn icon" id="zoomOut" title="Zoom out (Ctrl −)">−</button>
+      <span id="zoomLbl" class="lbl">100%</span>
+      <button class="btn icon" id="zoomIn" title="Zoom in (Ctrl +)">+</button>
+      <button class="btn" id="zoomFit" title="Fit (Ctrl 0)">Fit</button>
+      <span id="stageMsg"></span>
+    </div>
+  </section>
+
+  <aside id="right" class="panel"><div id="inspector"></div></aside>
+
+  <section id="tl">
+    <div id="tlResize" title="Drag to resize the timeline"></div>
+    <div id="tlBar">
+      <button class="btn icon" id="homeBtn" title="Go to start (Home)">⏮</button>
+      <button class="btn icon" id="prevBtn" title="Previous frame (←)">◂</button>
+      <button class="btn primary icon" id="playBtn" title="Play / pause (Space)">▶</button>
+      <button class="btn icon" id="nextBtn" title="Next frame (→)">▸</button>
+      <span id="timecode">00:00.00</span>
+      <button class="btn on" id="loopBtn" title="Loop playback">Loop</button>
+      <div class="sep"></div>
+      <span class="lbl">New keys</span>
+      <select id="easeSel" class="field" aria-label="Easing for new keyframes"></select>
+      <span id="keyTools" hidden>
+        <span class="lbl">Selected key</span>
+        <select id="keyEase" class="field" aria-label="Selected keyframe easing"></select>
+        <button class="btn" id="keyCurve" title="Draw a custom bezier curve for this key">Curve…</button>
+        <button class="btn" id="keyDel">Delete key</button>
+      </span>
+      <div class="grow"></div>
+      <button class="btn" id="graphBtn" title="Show value curves of the selected layer's keyframes">Graph</button>
+      <span class="lbl">Zoom</span>
+      <input id="tlZoom" type="range" min="20" max="400" value="90" aria-label="Timeline zoom">
+    </div>
+    <div id="tlBody">
+      <div id="ruler"><div class="corner"></div><div id="rulerLane"></div></div>
+      <div id="tlInner"><div id="tlRows"></div><canvas id="graph" hidden></canvas></div>
+      <div id="playhead"></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="jsonModal" hidden>
+  <div class="dlg" role="dialog" aria-label="Scene JSON">
+    <header>Scene JSON <button class="btn icon" data-close>✕</button></header>
+    <div class="body">
+      <p class="hint">Every part of the video is in this document. Edit it here, or have Claude write it, then apply. Problems are listed in the Problems panel after applying.</p>
+      <textarea id="jsonText" class="field" spellcheck="false"></textarea>
+      <div class="err" id="jsonErr"></div>
+    </div>
+    <footer><button class="btn" id="jsonCopy">Copy</button><button class="btn" data-close>Cancel</button><button class="btn primary" id="jsonApply">Apply</button></footer>
+  </div>
+</div>
+
+<div class="modal" id="curveModal" hidden>
+  <div class="dlg small" role="dialog" aria-label="Easing curve">
+    <header>Easing curve <button class="btn icon" data-close>✕</button></header>
+    <div class="body">
+      <p class="hint">Drag the two blue handles. The curve shapes motion arriving at the selected key.</p>
+      <canvas id="curveCanvas" width="360" height="360" style="width:100%;max-width:360px;align-self:center;touch-action:none"></canvas>
+      <code id="curveVal" class="hint"></code>
+      <div class="rowbtns" id="curvePresets"></div>
+    </div>
+    <footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="curveApply">Apply</button></footer>
+  </div>
+</div>
+
+<div class="modal" id="renderModal" hidden>
+  <div class="dlg" role="dialog" aria-label="Render video">
+    <header>Render video <button class="btn icon" data-close>✕</button></header>
+    <div class="body">
+      <div class="grid2">
+        <label>Preset<select id="rPreset" class="field"></select></label>
+        <label>&nbsp;<button class="btn" id="rResize" hidden></button></label>
+        <label>Format<select id="rFormat" class="field"><option value="mp4">MP4 (H.264 + AAC)</option><option value="webm">WebM (VP9 + Opus)</option><option value="gif">Animated GIF (540px, 15 fps)</option><option value="zip">PNG sequence (.zip, keeps transparency)</option></select></label>
+        <label>Quality<select id="rQuality" class="field"><option value="8">Standard · 8 Mbps</option><option value="14" selected>High · 14 Mbps</option><option value="24">Max · 24 Mbps</option></select></label>
+        <label>From (s)<input id="rFrom" class="field" type="number" step="0.1" min="0"></label>
+        <label>To (s)<input id="rTo" class="field" type="number" step="0.1" min="0"></label>
+        <label class="chk"><input id="rMB" type="checkbox"> Motion blur</label>
+        <label class="chk"><input id="rAlpha" type="checkbox"> Transparent background (WebM)</label>
+      </div>
+      <p class="hint" id="rInfo"></p>
+      <div class="progress"><div id="rBar"></div></div>
+      <div class="hint" id="rStatus">Ready.</div>
+      <video id="rVideo" controls playsinline hidden style="max-height:42vh;max-width:100%;border-radius:8px;background:#000"></video>
+      <div class="err" id="rErr"></div>
+    </div>
+    <footer><button class="btn" id="rSheet" title="Save a contact sheet of 5 frames for review">Contact sheet</button><div class="grow"></div><button class="btn" data-close>Close</button><button class="btn" id="rSave" hidden>Save file</button><button class="btn primary" id="rGo">Render</button></footer>
+  </div>
+</div>
+
+<input type="file" id="fileIn" hidden>
+<div id="toast" hidden></div>
+
+<script type="module">
+/*SCRIPT*/
+</script>

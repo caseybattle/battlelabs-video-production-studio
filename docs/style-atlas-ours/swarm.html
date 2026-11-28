@@ -1,0 +1,162 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Swarm</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Swarm (our style): forty thousand ember-gold particles drifting in front of a matte basalt wall. They pour in as
+// a loose cloud and settle into shapes one after another: a seed, a cell, an arrow, then the word. Between shapes
+// they come apart along a curling flow field. Everything is computed in the vertex shader from t alone.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const N = 40000, CW = 540, CH = 960, SW = 2.75, SH = 4.9;
+let pts, wallLight, wallLight2;
+// shape timeline: [start of move in, end of move in]; shape k is held until the next move starts
+const MOVES = [[0.0, 0.6], [1.2, 1.65], [2.25, 2.7], [3.25, 3.7]];
+
+function sample(draw, seed, depth) {
+  const c = document.createElement('canvas'); c.width = CW; c.height = CH;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
+  draw(g);
+  const d = g.getImageData(0, 0, CW, CH).data, on = [];
+  for (let i = 0; i < CW * CH; i++) if (d[i * 4 + 3] > 140) on.push(i);
+  const out = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const p = on[Math.floor(rand(i * 1.37 + seed) * on.length)];
+    const cx = (p % CW) + rand(i + seed * 3.1) - 0.5, cy = Math.floor(p / CW) + rand(i * 2.3 + seed) - 0.5;
+    out[i * 3] = (cx / CW - 0.5) * SW; out[i * 3 + 1] = (0.5 - cy / CH) * SH;
+    out[i * 3 + 2] = (rand(i * 0.71 + seed * 5.7) - 0.5) * depth;
+  }
+  return out;
+}
+
+const VERT = `
+attribute vec3 p1; attribute vec3 p2; attribute vec3 p3; attribute vec3 p4; attribute vec4 rnd;
+uniform float uT; uniform vec4 m0; uniform vec4 m1; uniform float uPx;
+varying vec3 vCol; varying float vA;
+float e3(float x){ x = clamp(x,0.,1.); return x*x*(3.-2.*x); }
+vec3 flow(vec3 p, float T, float r){
+  // divergence-light swirling field from nested sines (cheap curl-like drift)
+  vec3 q = p * 1.6 + vec3(r * 3.0);
+  return vec3(sin(q.y * 1.3 + T * 1.7) + 0.5 * sin(q.z * 2.1 - T),
+              sin(q.z * 1.1 + q.x * 0.7 - T * 1.3) + 0.5 * cos(q.x * 2.3 + T * 0.9),
+              cos(q.x * 1.5 + T * 1.1) * 0.6);
+}
+void main(){
+  float T = uT;
+  // per-particle staggered progress into each shape
+  float st = rnd.x * 0.2;
+  float a0 = e3((T - m0.x - st) / (m0.y - m0.x));
+  float a1 = e3((T - m0.z - st) / (m0.w - m0.z));
+  float a2 = e3((T - m1.x - st) / (m1.y - m1.x));
+  float a3 = e3((T - m1.z - st) / (m1.w - m1.z));
+  vec3 cloud = position;
+  vec3 p = mix(cloud, p1, a0); p = mix(p, p2, a1); p = mix(p, p3, a2); p = mix(p, p4, a3);
+  // swirl strongest mid-transition
+  float sw = sin(3.14159 * a0) * 0.9 + sin(3.14159 * a1) + sin(3.14159 * a2) + sin(3.14159 * a3) * 1.1;
+  p += flow(p, T, rnd.y) * (0.22 * sw + 0.012) * (0.6 + rnd.z);
+  // breathing shimmer while held
+  p.z += sin(T * 3.0 + rnd.w * 40.0) * 0.02;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  float sz = (0.7 + rnd.z * 1.2) * (1.0 + 0.15 * sw);
+  gl_PointSize = sz * uPx / -mv.z;
+  // ember palette: deep orange -> gold -> near-white, hotter while moving
+  vec3 ember = vec3(1.0, 0.32, 0.06), gold = vec3(1.0, 0.68, 0.22), hot = vec3(1.0, 0.93, 0.78);
+  vec3 c = mix(ember, gold, smoothstep(0.15, 0.6, rnd.w));
+  c = mix(c, hot, smoothstep(0.82, 1.0, rnd.w) + 0.25 * min(sw, 1.0));
+  vCol = c; vA = 0.72 - 0.25 * min(sw, 1.0);
+}`;
+const FRAG = `
+varying vec3 vCol; varying float vA;
+void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); if (r > 0.5) discard;
+  float a = smoothstep(0.5, 0.0, r); gl_FragColor = vec4(vCol * a * vA, 1.0); }`;
+
+clip({
+  duration: 5,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.0;
+    scene.background = new THREE.Color('#06070a');
+    // matte basalt wall: fine mottled stone, catches the swarm's warm light
+    const stone = canvasTex(1024, 1024, (g, w, h) => {
+      g.fillStyle = '#4a4e56'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 9000; i++) {
+        const v = 55 + rand(i) * 60; g.fillStyle = `rgba(${v},${v + 3},${v + 8},0.35)`;
+        g.fillRect(rand(i * 3.3) * w, rand(i * 7.7) * h, 1 + rand(i * 1.1) * 3, 1 + rand(i * 2.9) * 3);
+      }
+    }, { repeat: [2, 3] });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 22), new THREE.MeshStandardMaterial({ map: stone, roughness: 1, color: '#9aa0aa' }));
+    wall.position.z = -0.9; scene.add(wall);
+    wallLight = new THREE.PointLight('#ff9a3c', 0, 7, 1.4); wallLight.position.set(0, 0.2, 0.4); scene.add(wallLight);
+    wallLight2 = new THREE.PointLight('#ff5a1a', 0, 6, 1.6); wallLight2.position.set(0, -1.2, 0.2); scene.add(wallLight2);
+    scene.add(new THREE.AmbientLight('#6a7488', 1.1));
+
+    // targets
+    const seed = sample((g) => {          // almond seed with a split line and a sprout curl
+      g.save(); g.translate(CW / 2, CH * 0.53); g.rotate(-0.35);
+      g.beginPath(); g.moveTo(0, -250); g.bezierCurveTo(150, -160, 160, 120, 0, 230); g.bezierCurveTo(-160, 120, -150, -160, 0, -250); g.fill();
+      g.restore();
+      g.globalCompositeOperation = 'destination-out'; g.lineWidth = 14;
+      g.save(); g.translate(CW / 2, CH * 0.53); g.rotate(-0.35); g.beginPath(); g.moveTo(0, -200); g.bezierCurveTo(30, -60, 30, 80, 0, 190); g.stroke(); g.restore();
+      g.globalCompositeOperation = 'source-over'; g.lineWidth = 16;
+      g.beginPath(); g.moveTo(CW / 2 + 80, CH * 0.53 - 220); g.bezierCurveTo(CW / 2 + 120, CH * 0.53 - 330, CW / 2 + 230, CH * 0.53 - 330, CW / 2 + 210, CH * 0.53 - 260); g.stroke();
+    }, 11, 0.35);
+    const cell = sample((g) => {          // membrane ring, nucleus, a few organelles
+      g.lineWidth = 26; g.beginPath(); g.arc(CW / 2, CH / 2, 230, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 6; g.beginPath(); g.arc(CW / 2, CH / 2, 196, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(CW / 2 + 30, CH / 2 - 20, 78, 0, Math.PI * 2); g.fill();
+      [[-120, 80, 26], [-60, -130, 18], [120, 110, 22], [-140, -40, 14], [60, 150, 12], [140, -110, 16]].forEach(([x, y, r]) => { g.beginPath(); g.arc(CW / 2 + x, CH / 2 + y, r, 0, Math.PI * 2); g.fill(); });
+    }, 23, 0.22);
+    const arrow = sample((g) => {         // bold arrow climbing up and right
+      g.save(); g.translate(CW / 2, CH / 2); g.rotate(Math.PI / 4);
+      g.beginPath(); g.moveTo(-60, 250); g.lineTo(60, 250); g.lineTo(60, -60); g.lineTo(150, -60); g.lineTo(0, -270); g.lineTo(-150, -60); g.lineTo(-60, -60); g.closePath(); g.fill();
+      g.restore();
+    }, 37, 0.3);
+    const word = sample((g) => {          // the word, stacked large
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '900 132px Arial Black, Arial, sans-serif';
+      g.fillText('BUILD', CW / 2, CH / 2 - 95);
+      g.font = '900 100px Arial Black, Arial, sans-serif';
+      g.fillText('IT NOW', CW / 2, CH / 2 + 70);
+    }, 53, 0.12);
+    const cloud = new Float32Array(N * 3), rnd = new Float32Array(N * 4);
+    for (let i = 0; i < N; i++) {
+      // start as a wide loose stream entering from below-left
+      const a = rand(i * 0.37) * Math.PI * 2, r = 1.6 + rand(i * 1.9) * 3.2;
+      cloud[i * 3] = Math.cos(a) * r * 0.8 - 1.2; cloud[i * 3 + 1] = Math.sin(a) * r - 3.0; cloud[i * 3 + 2] = (rand(i * 4.1) - 0.5) * 2.4;
+      rnd[i * 4] = rand(i * 0.13); rnd[i * 4 + 1] = rand(i * 5.3); rnd[i * 4 + 2] = rand(i * 9.7); rnd[i * 4 + 3] = rand(i * 2.71);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(cloud, 3));
+    geo.setAttribute('p1', new THREE.BufferAttribute(seed, 3)); geo.setAttribute('p2', new THREE.BufferAttribute(cell, 3));
+    geo.setAttribute('p3', new THREE.BufferAttribute(arrow, 3)); geo.setAttribute('p4', new THREE.BufferAttribute(word, 3));
+    geo.setAttribute('rnd', new THREE.BufferAttribute(rnd, 4));
+    const m = MOVES.flat();
+    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uT: { value: 0 }, m0: { value: new THREE.Vector4(m[0], m[1], m[2], m[3]) }, m1: { value: new THREE.Vector4(m[4], m[5], m[6], m[7]) }, uPx: { value: H * 0.0105 } } });
+    pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+    camera.fov = 35; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.75, 0.45, 0.35));
+    composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, { camera }) {
+    pts.material.uniforms.uT.value = t;
+    const k = ease.inOut(t / 5);
+    camera.position.set(0.2 - 0.4 * k, -0.2 + 0.3 * k, 8.8 - 1.0 * k);
+    camera.lookAt(0, 0, 0);
+    camera.rotation.z += -0.03 + 0.05 * k;
+    // the wall glows with the swarm; brighter as it gathers
+    const gather = ease.out(seg(t, 0.2, 1.0));
+    wallLight.intensity = 11 * gather * (1 + 0.08 * Math.sin(t * 5.0));
+    wallLight2.intensity = 6 * gather;
+    wallLight.position.x = 0.4 * Math.sin(t * 0.9);
+  },
+});
+</script></body></html>

@@ -1,0 +1,530 @@
+{
+ "name": "Stamp Pad proof",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "duration": 1.0,
+ "background": {
+  "type": "solid",
+  "color": "#d8bf98"
+ },
+ "world": {
+  "env": "studio",
+  "envIntensity": 0.2,
+  "exposure": 1.0,
+  "floor": false,
+  "shadowSoftness": 0.8,
+  "softShadows": true,
+  "fog": false,
+  "sky": false,
+  "unrealOutput": "plate"
+ },
+ "grade": {
+  "contrast": 1.05,
+  "saturation": 1.06,
+  "temperature": 0.0,
+  "vignette": 0.05,
+  "grain": 0.012,
+  "bloom": 0,
+  "sharpen": 0.15
+ },
+ "layers": [
+  {
+   "id": "desk",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     -0.02
+    ],
+    "scale": [
+     14,
+     18,
+     1
+    ],
+    "color": "#d8bf98",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "paper",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0.3,
+     0
+    ],
+    "scale": [
+     4.2,
+     7.56,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.93,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "texture": "tex/stamp-pad_paper.png"
+   }
+  },
+  {
+   "id": "m_new",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     -0.85,
+     2.75,
+     0.004
+    ],
+    "scale": [
+     1.9,
+     0.95,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     4
+    ],
+    "texture": "tex/stamp-pad_new.png",
+    "opacity": 0.995
+   }
+  },
+  {
+   "id": "m_seal",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     1.05,
+     1.75,
+     0.004
+    ],
+    "scale": [
+     1.5,
+     1.5,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -7
+    ],
+    "texture": "tex/stamp-pad_seal.png",
+    "opacity": 0.995
+   }
+  },
+  {
+   "id": "m_ok",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     -0.1,
+     0.35,
+     0.004
+    ],
+    "scale": [
+     3.3,
+     0.96,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -2
+    ],
+    "texture": "tex/stamp-pad_approved.png",
+    "opacity": 0.995
+   }
+  },
+  {
+   "id": "m_ship",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0.1,
+     -1.15,
+     0.004
+    ],
+    "scale": [
+     2.7,
+     0.9,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     3
+    ],
+    "texture": "tex/stamp-pad_shipped.png",
+    "opacity": 0.995
+   }
+  },
+  {
+   "id": "stamp",
+   "type": "group",
+   "props": {
+    "position": [
+     0.75,
+     -3.05,
+     1.35
+    ],
+    "rotation": [
+     -16,
+     10,
+     8
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "rubber",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0.04
+    ],
+    "scale": [
+     2.7,
+     0.9,
+     0.08
+    ],
+    "color": "#5a3b34",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "stamp"
+   }
+  },
+  {
+   "id": "block",
+   "type": "mesh",
+   "props": {
+    "shape": "roundedBox",
+    "position": [
+     0,
+     0,
+     0.28
+    ],
+    "scale": [
+     2.82,
+     1.02,
+     0.4
+    ],
+    "color": "#b98a5a",
+    "metalness": 0.0,
+    "roughness": 0.55,
+    "clearcoat": 0.3,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "stamp"
+   }
+  },
+  {
+   "id": "neck",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     0,
+     0,
+     0.72
+    ],
+    "scale": [
+     0.18,
+     0.6,
+     0.18
+    ],
+    "color": "#b98a5a",
+    "metalness": 0.0,
+    "roughness": 0.5,
+    "clearcoat": 0.3,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     0
+    ],
+    "parent": "stamp"
+   }
+  },
+  {
+   "id": "knob",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     0,
+     0,
+     1.12
+    ],
+    "scale": [
+     0.38,
+     0.38,
+     0.34
+    ],
+    "color": "#a3744a",
+    "metalness": 0.0,
+    "roughness": 0.45,
+    "clearcoat": 0.4,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "stamp"
+   }
+  },
+  {
+   "id": "label",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     -0.28,
+     0.49
+    ],
+    "scale": [
+     1.4,
+     0.3,
+     0.02
+    ],
+    "color": "#f7efe0",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "stamp"
+   }
+  },
+  {
+   "id": "tin",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     -1.45,
+     -3.35,
+     0.14
+    ],
+    "scale": [
+     0.72,
+     0.28,
+     0.72
+    ],
+    "color": "#9ea3aa",
+    "metalness": 0.7,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "pad",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     -1.45,
+     -3.35,
+     0.29
+    ],
+    "scale": [
+     0.64,
+     0.02,
+     0.64
+    ],
+    "color": "#26324a",
+    "metalness": 0.0,
+    "roughness": 0.95,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "key",
+   "type": "light",
+   "props": {
+    "kind": "directional",
+    "intensity": 3.6,
+    "color": "#ffffff",
+    "position": [
+     0.8,
+     5.5,
+     12.0
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "castShadow": true
+   }
+  },
+  {
+   "id": "fill",
+   "type": "light",
+   "props": {
+    "kind": "hemisphere",
+    "intensity": 0.5,
+    "color": "#f8f4ec",
+    "groundColor": "#e6d6bb",
+    "castShadow": false
+   }
+  },
+  {
+   "id": "camera",
+   "type": "camera",
+   "props": {
+    "position": [
+     0,
+     -5.0,
+     12.2
+    ],
+    "target": [
+     0,
+     0.15,
+     0
+    ],
+    "fov": 32,
+    "dof": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,210 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Oil Study</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Oil Study (our style): a live 3D landscape re-painted every frame as an oil sketch. The scene is flattened into
+// colour masses (Kuwahara), then laid down as directional brush strokes that follow the forms, each stroke one
+// broken colour with bristle ridges, lit by a raking studio light so the impasto catches, on a linen weave.
+// A windmill on a golden-hour hill, sails turning, clouds drifting, camera easing in.
+import * as THREE from 'three';
+import { clip, seg, ease, rand, W, H } from './_lib/clip.js';
+
+let rtScene, rtK, kMat, fMat, quadScene, quadCam, quad, sails, clouds = [], sunDir;
+const HW = W >> 1, HH = H >> 1;
+
+const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+// generalised 4-sector Kuwahara at half resolution
+const KUWA = `
+precision highp float; uniform sampler2D tSrc; uniform vec2 res; varying vec2 vUv;
+void main(){
+  vec2 e = 1.0 / res; const int R = 4;
+  vec3 m[4]; vec3 s[4];
+  for (int k = 0; k < 4; k++) { m[k] = vec3(0.); s[k] = vec3(0.); }
+  for (int j = 0; j <= R; j++) for (int i = 0; i <= R; i++) {
+    vec3 c;
+    c = texture2D(tSrc, vUv + vec2(-i, -j) * e).rgb; m[0] += c; s[0] += c * c;
+    c = texture2D(tSrc, vUv + vec2( i, -j) * e).rgb; m[1] += c; s[1] += c * c;
+    c = texture2D(tSrc, vUv + vec2(-i,  j) * e).rgb; m[2] += c; s[2] += c * c;
+    c = texture2D(tSrc, vUv + vec2( i,  j) * e).rgb; m[3] += c; s[3] += c * c;
+  }
+  float n = float((R + 1) * (R + 1)); float best = 1e9; vec3 outc = vec3(0.);
+  for (int k = 0; k < 4; k++) {
+    vec3 mu = m[k] / n; vec3 v = abs(s[k] / n - mu * mu); float vs = v.r + v.g + v.b;
+    if (vs < best) { best = vs; outc = mu; }
+  }
+  gl_FragColor = vec4(outc, 1.0);
+}`;
+const PAINT = `
+precision highp float; uniform sampler2D tK; uniform vec2 res; uniform float time; varying vec2 vUv;
+float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
+vec3 K(vec2 px){ return texture2D(tK, px / res).rgb; }
+float lum(vec3 c){ return dot(c, vec3(0.3, 0.55, 0.15)); }
+vec3 tone(vec3 c){ c *= 1.0; c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0., 1.), vec3(1. / 2.2)); }
+const float CELL = 15.0;
+vec3 orient(vec2 p){   // xy = stroke direction, z = local detail (gradient strength)
+  float d = 5.0;
+  float gx = lum(K(p + vec2(d, 0))) - lum(K(p - vec2(d, 0)));
+  float gy = lum(K(p + vec2(0, d))) - lum(K(p - vec2(0, d)));
+  float a = 0.15 + 1.3 * (noise(p * 0.004 + 3.0) - 0.5) + 0.3 * sin(p.y * 0.006);
+  vec2 flow = vec2(cos(a), sin(a));
+  vec2 g = vec2(gx, gy); float gm = length(g);
+  vec2 edge = gm > 1e-4 ? vec2(-g.y, g.x) / gm : flow;
+  if (dot(edge, flow) < 0.) edge = -edge;
+  return vec3(normalize(mix(flow, edge, smoothstep(0.01, 0.06, gm))), gm);
+}
+void main(){
+  vec2 px = vUv * res;
+  vec2 base = floor(px / CELL);
+  float best = -1.0; vec2 bc = px, bdir = vec2(1, 0); float bu = 0., bv = 0., blen = 1., bw = 1., bid = 0.;
+  for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+    vec2 c = base + vec2(i, j);
+    vec2 ctr = (c + 0.15 + 0.7 * vec2(hh(c), hh(c + 17.3))) * CELL;
+    vec3 o = orient(ctr);
+    float detail = smoothstep(0.02, 0.12, o.z);
+    float len = (32.0 + 28.0 * hh(c + 5.1)) * mix(1.0, 0.4, detail);
+    float wid = (10.0 + 7.0 * hh(c + 7.7)) * mix(1.0, 0.6, detail);
+    vec2 d = px - ctr; float u = dot(d, o.xy), v = dot(d, vec2(-o.y, o.x));
+    float hu = u / (len * 0.5);
+    float halfW = wid * 0.5 * (1.0 - 0.45 * hu * hu) * (0.9 + 0.2 * noise(vec2(u * 0.3, c.x)));
+    if (abs(hu) < 1.0 && abs(v) < halfW) {
+      float pr = hh(c + 11.3) + detail * 0.6;    // detail strokes go on last
+      if (pr > best) { best = pr; bc = ctr; bdir = o.xy; bu = hu; bv = v / halfW; blen = len; bw = halfW; bid = hh(c + 2.9) * 100.; }
+    }
+  }
+  vec3 col; float h0; vec2 grad = vec2(0.);
+  if (best < 0.0) {
+    col = K(px); h0 = 0.0;
+  } else {
+    col = mix(K(bc), K(px), 0.3);
+    // broken colour per stroke
+    float r1 = hh(vec2(bid, 1.3)), r2 = hh(vec2(bid, 4.7));
+    col *= 0.88 + 0.24 * r1;
+    col = mix(col, col * (r2 > 0.5 ? vec3(1.15, 1.0, 0.8) : vec3(0.85, 0.97, 1.15)), 0.6 * abs(r2 - 0.5) * 2.0);
+    // stroke relief: rounded body, bristle ridges running along the stroke, piled up at the end
+    #define HF(U, V) (sqrt(max(1.0 - (V) * (V), 0.0)) * (0.55 + 0.45 * noise(vec2((U) * 3.0, (V) * 5.5 + bid))) * (0.7 + 0.5 * smoothstep(0.3, 0.9, (U))) * (1.0 - smoothstep(0.85, 1.0, abs(U))))
+    h0 = HF(bu, bv);
+    float du = 0.04, dv = 0.12;
+    float hu2 = (HF(bu + du, bv) - h0) / (du * blen * 0.5), hv2 = (HF(bu, bv + dv) - h0) / (dv * bw);
+    grad = bdir * hu2 + vec2(-bdir.y, bdir.x) * hv2;
+  }
+  vec3 n = normalize(vec3(-grad * 5.0, 1.0));
+  vec3 L = normalize(vec3(-0.7, 0.55, 0.45));
+  float dif = 0.8 + 0.4 * dot(n, L);
+  float spec = pow(max(dot(reflect(-L, n), vec3(0., 0., 1.)), 0.), 24.) * 0.18 * h0;
+  vec3 paint = tone(col) * dif + spec * vec3(1.0, 0.95, 0.85);
+  // linen weave shows through thin paint
+  float weave = 0.5 + 0.25 * (sin(px.x * 1.9) + sin(px.y * 1.9)) + 0.15 * noise(px * 0.7);
+  vec3 linen = vec3(0.78, 0.70, 0.56) * (0.85 + 0.2 * weave);
+  vec3 outc = mix(paint, mix(paint, linen, 0.5), (1.0 - smoothstep(0.0, 0.2, h0)) * 0.3);
+  outc *= 0.95 + 0.07 * weave;
+  vec2 q = vUv - 0.5; outc *= 1.0 - 0.35 * dot(q * vec2(1.2, 0.9), q * vec2(1.2, 0.9));
+  gl_FragColor = vec4(outc, 1.0);
+}`;
+
+const SKY_FRAG = `
+uniform vec3 sunDir; varying vec3 vP;
+const vec3 glowDir = vec3(-0.45, 0.08, -1.0);
+void main(){
+  vec3 d = normalize(vP); float y = d.y;
+  vec3 top = vec3(0.02, 0.09, 0.30), mid = vec3(0.80, 0.26, 0.10), low = vec3(1.0, 0.58, 0.16);
+  vec3 c = mix(low, mid, smoothstep(-0.02, 0.12, y)); c = mix(c, top, smoothstep(0.10, 0.55, y));
+  float s = max(dot(d, normalize(glowDir)), 0.);
+  c += vec3(1.0, 0.7, 0.35) * pow(s, 12.0) * 0.9 + vec3(1.0, 0.92, 0.7) * smoothstep(0.9985, 0.9992, s) * 3.0;
+  gl_FragColor = vec4(c * 0.85, 1.0);
+}`;
+
+function hillGeo(w, d, seg, f) {
+  const g = new THREE.PlaneGeometry(w, d, seg, seg); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, col = [];
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); const r = f(x, z); p.setY(i, r.y); col.push(...r.c); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+
+clip({
+  duration: 4.5,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMapping = THREE.NoToneMapping;
+    sunDir = new THREE.Vector3(-1.0, 0.16, 0.5).normalize();
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(80, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+      uniforms: { sunDir: { value: sunDir } }, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: SKY_FRAG }));
+    scene.add(sky);
+    const nz = (x, z) => Math.sin(x * 0.7 + 1.3) * 0.35 + Math.sin(z * 0.9 + x * 0.3) * 0.25 + Math.sin(x * 2.1 - z * 1.7) * 0.08;
+    const gold = new THREE.Color('#d8a23a'), green = new THREE.Color('#5d7a2a'), ochre = new THREE.Color('#c27b3a'), deep = new THREE.Color('#2f4a24');
+    // main hill, crest near the windmill
+    const hill = new THREE.Mesh(hillGeo(30, 22, 90, (x, z) => {
+      const crest = Math.exp(-((x - 0.8) ** 2) / 22 - ((z + 1.5) ** 2) / 14) * 2.6;
+      const y = crest + nz(x, z) * 0.6 - 0.8;
+      const path = Math.exp(-Math.pow(x - 0.8 - Math.sin(z * 0.6) * 1.4 - (z - 4) * -0.25, 2) * 2.5) * (z > -1.5 ? 1 : 0);
+      let c = green.clone().lerp(gold, THREE.MathUtils.clamp(0.5 + Math.sin(x * 0.9 + z * 0.4) * 0.6, 0, 1));
+      c.lerp(deep, THREE.MathUtils.clamp((z - 3) * 0.12, 0, 0.5)); c.lerp(ochre, path * 0.85);
+      return { y, c: [c.r, c.g, c.b] };
+    }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    hill.receiveShadow = true; hill.castShadow = true; scene.add(hill);
+    // far hills band
+    const far = new THREE.Mesh(hillGeo(120, 20, 60, (x, z) => ({ y: 1.2 + Math.sin(x * 0.18) * 1.2 + Math.sin(x * 0.5 + 2) * 0.5, c: [0.42, 0.36, 0.52] })), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    far.position.z = -30; scene.add(far);
+    // windmill on the crest
+    const mill = new THREE.Group(); mill.position.set(0.8, 1.55, -1.5); scene.add(mill);
+    const plaster = new THREE.MeshStandardMaterial({ color: '#b4553a', roughness: 0.9 }), roof = new THREE.MeshStandardMaterial({ color: '#3a2a3a', roughness: 0.8 });
+    const wood = new THREE.MeshStandardMaterial({ color: '#4a3524', roughness: 0.9 }), sailMat = new THREE.MeshStandardMaterial({ color: '#f3e6cf', roughness: 0.9, side: THREE.DoubleSide });
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.95, 3.0, 8), plaster); tower.position.y = 1.5; mill.add(tower);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.0, 8), roof); cap.position.y = 3.45; mill.add(cap);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.75, 0.1), wood); door.position.set(0.1, 0.38, 0.9); mill.add(door);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.1), wood); win.position.set(0.0, 2.1, 0.72); mill.add(win);
+    sails = new THREE.Group(); sails.position.set(0, 3.15, 0.95); mill.add(sails);
+    sails.add(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.3, 12).rotateX(Math.PI / 2), wood));
+    for (let i = 0; i < 4; i++) {
+      const arm = new THREE.Group(); arm.rotation.z = i * Math.PI / 2; sails.add(arm);
+      const spar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.7, 0.06), wood); spar.position.y = 1.35; arm.add(spar);
+      const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 2.0), sailMat); cloth.position.set(0.36, 1.6, 0.02); arm.add(cloth);
+      for (let k = 0; k < 6; k++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.04, 0.04), wood); bar.position.set(0.34, 0.65 + k * 0.38, 0.04); arm.add(bar); }
+    }
+    mill.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    mill.rotation.y = -0.35;
+    // trees and hedges
+    const leaf = new THREE.MeshStandardMaterial({ color: '#3d5a22', roughness: 1 }), leaf2 = new THREE.MeshStandardMaterial({ color: '#6b7d2a', roughness: 1 });
+    [[-2.6, -0.6, 1.0], [-3.4, 1.4, 0.8], [3.6, 0.5, 0.9], [4.4, -2.5, 1.1], [-1.4, -4.5, 0.9], [2.4, 3.2, 0.7]].forEach(([x, z, s], i) => {
+      const t = new THREE.Group(); const y = Math.exp(-((x - 0.8) ** 2) / 22 - ((z + 1.5) ** 2) / 14) * 2.6 + nz(x, z) * 0.6 - 0.8;
+      t.position.set(x, y, z); scene.add(t);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.8, 6), wood); trunk.position.y = 0.4; t.add(trunk);
+      for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45 * s, 1), k % 2 ? leaf : leaf2); b.position.set((rand(i * 9 + k) - 0.5) * 0.6 * s, 0.9 * s + rand(i * 5 + k) * 0.5 * s, (rand(i * 3 + k) - 0.5) * 0.5 * s); t.add(b); }
+      t.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    });
+    // clouds lit warm from below
+    const cloudMat = new THREE.MeshStandardMaterial({ color: '#e6a49a', roughness: 1, emissive: '#7a3a6a', emissiveIntensity: 0.45 });
+    [[-9, 16, -26, 1.6], [7, 19, -28, 2.0], [-2, 22, -30, 1.4], [10, 12.5, -24, 1.2]].forEach(([x, y, z, s], i) => {
+      const c = new THREE.Group(); c.position.set(x, y, z); scene.add(c); clouds.push({ c, x });
+      for (let k = 0; k < 6; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(s * (0.7 + rand(i * 13 + k) * 0.6), 2), cloudMat); b.position.set((k - 2.5) * s * 0.75, rand(i + k * 7) * s * 0.4, rand(i * 2 + k) * s * 0.3); b.scale.y = 0.6; c.add(b); }
+    });
+    // golden-hour key from behind-left, cool sky fill
+    const key = new THREE.DirectionalLight('#ffb15c', 9.0); key.position.copy(sunDir).multiplyScalar(20).setY(4.2);
+    key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 60 });
+    key.shadow.bias = -0.0006; scene.add(key);
+    scene.add(new THREE.HemisphereLight('#6f86d0', '#5a3a20', 1.3));
+    camera.fov = 46; camera.updateProjectionMatrix();
+    // passes
+    const opt = { type: THREE.HalfFloatType };
+    rtScene = new THREE.WebGLRenderTarget(HW, HH, opt); rtK = new THREE.WebGLRenderTarget(HW, HH, opt);
+    kMat = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: rtScene.texture }, res: { value: new THREE.Vector2(HW, HH) } }, vertexShader: VERT, fragmentShader: KUWA });
+    fMat = new THREE.ShaderMaterial({ uniforms: { tK: { value: rtK.texture }, res: { value: new THREE.Vector2(W, H) }, time: { value: 0 } }, vertexShader: VERT, fragmentShader: PAINT });
+    quadScene = new THREE.Scene(); quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), kMat); quadScene.add(quad);
+    quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    ctx.composer = { render: () => {
+      renderer.setRenderTarget(rtScene); renderer.render(scene, camera);
+      quad.material = kMat; renderer.setRenderTarget(rtK); renderer.render(quadScene, quadCam);
+      quad.material = fMat; renderer.setRenderTarget(null); renderer.render(quadScene, quadCam);
+    } };
+  },
+  frame(t, { camera }) {
+    const k = ease.inOut(t / 4.5);
+    camera.position.set(-2.8 + 1.6 * k, 2.4 + 0.5 * k, 16.0 - 2.6 * k);
+    camera.lookAt(0.5, 4.6 + 0.2 * k, -2);
+    sails.rotation.z = -t * 1.35;
+    clouds.forEach((c, i) => { c.c.position.x = c.x + t * (0.35 + 0.12 * i); });
+    fMat.uniforms.time.value = t;
+  },
+});
+</script></body></html>

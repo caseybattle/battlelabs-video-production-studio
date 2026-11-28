@@ -1,0 +1,102 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Fold Out</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Fold Out (our style): a pop-up book on a green leather desk in a pool of lamplight. As the back page swings up,
+// parallel card layers stand up off the front page: hills, a house and trees, a ribbon banner with our phrase, a
+// strip of flowers. Flat printed paper colours, crisp white paper edges, shadows falling from layer to layer.
+import * as THREE from 'three';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const PW = 2.5, PD = 1.75, TH = 0.06;          // page width (along spine), page depth, page block height
+let backPage, layers = [], grain, lamp;
+
+function paper(col) { return new THREE.MeshStandardMaterial({ color: col, roughness: 0.88, bumpMap: grain, bumpScale: 0.4 }); }
+const EDGE = () => paper('#f6f2ea');
+// a cut-out card piece: shape extruded to card thickness, printed colour on the faces, white core on the edges
+function piece(shape, col, z = 0) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: false, curveSegments: 20 });
+  const m = new THREE.Mesh(g, [paper(col), EDGE()]); m.position.z = z; m.castShadow = m.receiveShadow = true; return m;
+}
+function rect(x, y, w, h) { const s = new THREE.Shape(); s.moveTo(x, y); s.lineTo(x + w, y); s.lineTo(x + w, y + h); s.lineTo(x, y + h); s.closePath(); return s; }
+function circle(x, y, r) { const s = new THREE.Shape(); s.absarc(x, y, r, 0, Math.PI * 2, false); return s; }
+function hillShape(w, base, amp, f, ph) { const s = new THREE.Shape(); s.moveTo(-w / 2, 0);
+  for (let i = 0; i <= 60; i++) { const x = -w / 2 + w * i / 60; s.lineTo(x, base + amp * (0.6 * Math.sin(x * f + ph) + 0.4 * Math.sin(x * f * 2.3 + ph * 1.7))); }
+  s.lineTo(w / 2, 0); s.closePath(); return s; }
+
+clip({
+  duration: 4.6,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.0;
+    scene.background = new THREE.Color('#0e1512');
+    grain = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 30000; i++) { const v = 100 + rand(i) * 56; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(rand(i * 3.1) * w, rand(i * 7.3) * h, 1, 1); } }, { repeat: [4, 4], linear: true });
+    // green leather desk
+    const leather = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#1f4a3b'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 20000; i++) { g.fillStyle = rand(i) > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.08)'; g.beginPath(); g.arc(rand(i * 2.3) * w, rand(i * 5.9) * h, 1 + rand(i * 7) * 3, 0, 7); g.fill(); } }, { repeat: [3, 3] });
+    const desk = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: leather, roughness: 0.7 }));
+    desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; scene.add(desk);
+    // book: red cloth boards, page blocks
+    const cloth = new THREE.MeshStandardMaterial({ color: '#8a1d2c', roughness: 0.8, bumpMap: grain, bumpScale: 1 });
+    const front = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.16, 0.03, PD + 0.1), cloth); front.position.set(0, 0.015, PD / 2); front.receiveShadow = true; scene.add(front);
+    const nearPrint = canvasTex(1024, 720, (g, w, h) => { g.fillStyle = '#bfe3c6'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 160; i++) { const x = rand(i * 3) * w, y = rand(i * 5) * h; g.strokeStyle = 'rgba(60,130,80,0.45)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 6, y + 8); g.lineTo(x, y - 6); g.lineTo(x + 6, y + 8); g.stroke(); } });
+    const pageMats = [EDGE(), EDGE(), new THREE.MeshStandardMaterial({ map: nearPrint, roughness: 0.88, bumpMap: grain, bumpScale: 0.4 }), EDGE(), EDGE(), EDGE()];
+    const nearBlock = new THREE.Mesh(new THREE.BoxGeometry(PW, TH, PD), pageMats); nearBlock.position.set(0, 0.03 + TH / 2, PD / 2); nearBlock.castShadow = nearBlock.receiveShadow = true; scene.add(nearBlock);
+    // back page: hinged at the spine; its printed sky faces the camera once it is up
+    const skyPrint = canvasTex(1024, 720, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#69c3f2'); gr.addColorStop(1, '#d9f3fb'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffc23d'; g.beginPath(); g.arc(w * 0.78, h * 0.3, 70, 0, 7); g.fill();
+      g.fillStyle = '#ffffff'; [[0.2, 0.25, 1], [0.45, 0.15, 0.7], [0.6, 0.42, 0.85]].forEach(([x, y, s]) => { [[0, 0, 40], [38, -12, 46], [80, 0, 38], [40, 12, 40]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(w * x + dx * s, h * y + dy * s, r * s, 0, 7); g.fill(); }); });
+      g.strokeStyle = '#1c4f78'; g.lineWidth = 4; [[0.3, 0.5], [0.34, 0.47], [0.4, 0.52]].forEach(([x, y]) => { g.beginPath(); g.moveTo(w * x - 14, h * y - 6); g.quadraticCurveTo(w * x - 6, h * y - 12, w * x, h * y); g.quadraticCurveTo(w * x + 6, h * y - 12, w * x + 14, h * y - 6); g.stroke(); });
+    });
+    skyPrint.wrapS = THREE.RepeatWrapping; skyPrint.repeat.x = -1; skyPrint.center.set(0.5, 0.5); skyPrint.rotation = Math.PI;
+    backPage = new THREE.Group(); backPage.position.set(0, 0.03 + TH, 0); scene.add(backPage);
+    const backMats = [EDGE(), EDGE(), EDGE(), new THREE.MeshStandardMaterial({ map: skyPrint, roughness: 0.88, bumpMap: grain, bumpScale: 0.4 }), EDGE(), EDGE()];
+    const backBlock = new THREE.Mesh(new THREE.BoxGeometry(PW, TH, PD), backMats); backBlock.position.set(0, TH / 2, PD / 2); backBlock.castShadow = backBlock.receiveShadow = true; backPage.add(backBlock);
+    const backCover = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.16, 0.03, PD + 0.1), cloth); backCover.position.set(0, TH + 0.015, PD / 2); backCover.castShadow = true; backPage.add(backCover);
+    // --- pop-up layers, each hinged on the front page at distance d from the spine
+    const mk = (d) => { const g = new THREE.Group(); g.position.set(0, 0.03 + TH, d); scene.add(g); layers.push({ g, d }); return g; };
+    const L1 = mk(0.22);   // rolling hills
+    L1.add(piece(hillShape(2.3, 0.62, 0.16, 2.2, 0.5), '#3f8f55'));
+    L1.add(piece(hillShape(2.3, 0.42, 0.12, 3.1, 2.0), '#7cc46a', 0.014));
+    const L2 = mk(0.6);    // house and trees
+    L2.add(piece(rect(-0.62, 0.02, 0.52, 0.42), '#f0644d'));
+    const roof = new THREE.Shape(); roof.moveTo(-0.7, 0.42); roof.lineTo(-0.02, 0.42); roof.lineTo(-0.36, 0.72); roof.closePath(); L2.add(piece(roof, '#243a7a'));
+    L2.add(piece(rect(-0.42, 0.02, 0.13, 0.22), '#ffd23f', 0.014)); L2.add(piece(rect(-0.24, 0.22, 0.11, 0.1), '#bfe8ff', 0.014));
+    [[0.25, 0.52, 0.2], [0.62, 0.42, 0.16], [-0.95, 0.46, 0.17], [0.95, 0.5, 0.18]].forEach(([x, y, r], i) => {
+      L2.add(piece(rect(x - 0.025, 0.02, 0.05, y), '#6b4226')); L2.add(piece(circle(x, y, r), i % 2 ? '#1f9e8a' : '#2bb673', 0.005)); });
+    L2.add(piece(rect(-1.2, 0.0, 2.4, 0.05), '#2f7d4a'));
+    const L3 = mk(1.0);    // ribbon banner on two posts
+    const rib = new THREE.Shape(); const bw = 1.0, by = 0.46, bh = 0.26;
+    rib.moveTo(-bw - 0.18, by); rib.lineTo(-bw, by + bh / 2 - 0.02); rib.lineTo(-bw - 0.18, by + bh); rib.lineTo(bw + 0.18, by + bh); rib.lineTo(bw, by + bh / 2 - 0.02); rib.lineTo(bw + 0.18, by); rib.closePath();
+    L3.add(piece(rect(-0.82, 0.0, 0.05, 0.5), '#6b4226')); L3.add(piece(rect(0.77, 0.0, 0.05, 0.5), '#6b4226'));
+    L3.add(piece(rib, '#d8343f', 0.006));
+    const words = canvasTex(1024, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.font = '900 86px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MADE WITH CODE', w / 2, h / 2 + 4); });
+    const txt = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 0.24), new THREE.MeshStandardMaterial({ map: words, transparent: true, roughness: 0.9 })); txt.position.set(0, by + bh / 2, 0.02); L3.add(txt);
+    const L4 = mk(1.42);   // flowers
+    L4.add(piece(hillShape(2.3, 0.1, 0.04, 9, 1.0), '#2f6f45'));
+    for (let i = 0; i < 11; i++) { const x = -1.05 + i * 0.21 + (rand(i) - 0.5) * 0.05, y = 0.16 + rand(i * 3) * 0.08;
+      L4.add(piece(rect(x - 0.012, 0.05, 0.024, y - 0.05), '#2f6f45', 0.003)); L4.add(piece(circle(x, y, 0.05), ['#ffd23f', '#ff6fa5', '#ffffff'][i % 3], 0.012)); L4.add(piece(circle(x, y, 0.018), '#f08a24', 0.026)); }
+    // a pool of lamplight from a desk lamp up and to the left; dim cool room fill
+    lamp = new THREE.SpotLight('#ffd49a', 95, 0, 0.62, 0.7, 2); lamp.position.set(-1.4, 4.8, 3.0); lamp.target.position.set(0.05, 0.45, 0.4);
+    lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0004; lamp.shadow.radius = 3; scene.add(lamp, lamp.target);
+    scene.add(new THREE.HemisphereLight('#6a8090', '#2a2018', 0.6));
+    camera.fov = 34; camera.updateProjectionMatrix();
+  },
+  frame(t, { camera }) {
+    // spread opens from nearly shut to just past upright
+    const u = ease.inOut(seg(t, 0.2, 2.6));
+    const open = THREE.MathUtils.degToRad(22 + 83 * u);
+    backPage.rotation.x = -open;
+    layers.forEach(({ g, d }, i) => {
+      const s = ease.out(seg(t, 0.25 + i * 0.12, 2.6 + i * 0.12));
+      g.rotation.x = -(Math.PI / 2) * (1 - (0.2 + 0.8 * s));
+    });
+    const k = ease.inOut(t / 4.6);
+    camera.position.set(0.8 - 1.2 * k, 5.6 - 0.7 * k, 7.2 - 0.6 * k);
+    camera.lookAt(0, 0.62, 0.35);
+  },
+});
+</script></body></html>

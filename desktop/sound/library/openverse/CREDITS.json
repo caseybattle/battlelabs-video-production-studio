@@ -1,0 +1,56 @@
+[
+  {
+    "file": "computer-keyboard-typing-close-up-150a11f0/computer-keyboard-typing-close-up-150a11f0.wav",
+    "source_file": "computer-keyboard-typing-close-up-150a11f0/computer-keyboard-typing-close-up-150a11f0.source.mp3",
+    "id": "library:computer-keyboard-typing-close-up-150a11f0",
+    "role": "click",
+    "made": "recorded (as the source page describes it; not checked by ear)",
+    "title": "Computer keyboard typing close up",
+    "creator": "khenshom",
+    "licence": "cc0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "landing_url": "https://freesound.org/people/khenshom/sounds/565204",
+    "attribution": "\"Computer keyboard typing close up\" by khenshom is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+    "attribution_required": false,
+    "openverse_id": "150a11f0-3899-42cc-ac3b-5c6cb1b23a8d",
+    "provider": "freesound",
+    "media_url": "https://cdn.freesound.org/previews/565/565204_6652872-hq.mp3",
+    "bytes": 454752,
+    "fetched": "2026-11-27T20:44:36.570Z",
+    "measured": {
+      "duration_s": 18,
+      "peak_s": 11.89,
+      "peak_dbfs": -0.7,
+      "rms_dbfs": -42.3,
+      "lufs": -36.5,
+      "true_peak_dbtp": -0.7
+    }
+  },
+  {
+    "file": "slow-swosh-40-1fbddd97/slow-swosh-40-1fbddd97.wav",
+    "source_file": "slow-swosh-40-1fbddd97/slow-swosh-40-1fbddd97.source.mp3",
+    "id": "library:slow-swosh-40-1fbddd97",
+    "role": "whoosh",
+    "made": "recorded (as the source page describes it; not checked by ear)",
+    "title": "Slow Swosh 40",
+    "creator": "qubodup",
+    "licence": "cc0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "landing_url": "https://freesound.org/people/qubodup/sounds/60027",
+    "attribution": "\"Slow Swosh 40\" by qubodup is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+    "attribution_required": false,
+    "openverse_id": "1fbddd97-208e-47a0-ba02-f59638f9b290",
+    "provider": "freesound",
+    "media_url": "https://cdn.freesound.org/previews/60/60027_71257-hq.mp3",
+    "bytes": 15082,
+    "fetched": "2026-11-27T20:46:53.472Z",
+    "measured": {
+      "duration_s": 0.533,
+      "peak_s": 0.19,
+      "peak_dbfs": -0.3,
+      "rms_dbfs": -20.5,
+      "lufs": -17.2,
+      "true_peak_dbtp": -0.3
+    }
+  }
+]

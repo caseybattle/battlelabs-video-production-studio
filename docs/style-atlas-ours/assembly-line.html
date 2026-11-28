@@ -1,0 +1,149 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Assembly Line</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Assembly Line (our style): a toy-grade production line seen in true isometric (orthographic) on a cobalt studio
+// floor. An indexing belt carries kraft boxes out of a rounded former, under a safety-orange press that stamps the
+// word on every lid, through a scan arch and off the end into a bin. Chunky rounded housings, hazard stripes.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const PITCH = 1.05, X0 = -4.6, NS = 10, CYC = 0.8, MOVE = 0.5, BY = 0.82, BOX = 0.72;
+const ST_STAMP = 4, ST_SCAN = 7;
+let boxes = [], beltTex, rollers = [], piston, scanBeam, beacon, beaconLight, ortho, pressLamp;
+
+const slotX = (s) => X0 + s * PITCH;
+function P(t) { const c = Math.floor(t / CYC), f = t - c * CYC; return { p: NS + 1 + c + ease.inOut(Math.min(1, f / MOVE)), f, c }; }
+
+clip({
+  duration: 4.8,
+  async setup(ctx) {
+    const { scene, renderer } = ctx;
+    renderer.toneMappingExposure = 1.05;
+    scene.background = new THREE.Color('#1c45c9');
+    // cobalt floor with a fine lighter grid
+    const floorTex = canvasTex(1024, 1024, (g, w, h) => {
+      g.fillStyle = '#2152dc'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(160,190,255,0.22)'; g.lineWidth = 3; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * w / 8, 0); g.lineTo(i * w / 8, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 8); g.lineTo(w, i * h / 8); g.stroke(); }
+      g.strokeStyle = 'rgba(160,190,255,0.08)'; g.lineWidth = 1; for (let i = 0; i <= 32; i++) { g.beginPath(); g.moveTo(i * w / 32, 0); g.lineTo(i * w / 32, h); g.stroke(); g.beginPath(); g.moveTo(0, i * h / 32); g.lineTo(w, i * h / 32); g.stroke(); }
+    }, { repeat: [10, 10] });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.75 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    // materials
+    const shell = new THREE.MeshStandardMaterial({ color: '#eef0f3', roughness: 0.35 });
+    const orange = new THREE.MeshStandardMaterial({ color: '#ff5a14', roughness: 0.38 });
+    const graph = new THREE.MeshStandardMaterial({ color: '#262a31', roughness: 0.55, metalness: 0.3 });
+    const steel = new THREE.MeshStandardMaterial({ color: '#b8bec8', roughness: 0.3, metalness: 0.8 });
+    const hazard = canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#ffc928'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1b1b'; for (let x = -h; x < w + h; x += 48) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 24, h); g.lineTo(x + 24 + h, 0); g.lineTo(x + h, 0); g.fill(); } });
+    const hazMat = new THREE.MeshStandardMaterial({ map: hazard, roughness: 0.5 });
+    const add = (geo, mat, x, y, z, cast = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m; };
+    const env = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.background = new THREE.Color('#6d86c9');
+    const sb = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide })); sb.position.set(-3, 6, 4); sb.lookAt(0, 0, 0); es.add(sb);
+    scene.environment = env.fromScene(es, 0.04).texture;
+    // conveyor: frame, belt with chevrons, legs, end rollers
+    const L = (NS + 1.4) * PITCH, cx = X0 + (NS - 1) * PITCH / 2 + 0.2;
+    add(new RoundedBoxGeometry(L, 0.22, 1.12, 3, 0.05), graph, cx, BY - 0.16, 0);
+    beltTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#17191d'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a3f48'; g.lineWidth = 18; for (let x = -64; x < w + 64; x += 64) { g.beginPath(); g.moveTo(x, 20); g.lineTo(x + 40, h / 2); g.lineTo(x, h - 20); g.stroke(); } });
+    beltTex.wrapS = beltTex.wrapT = THREE.RepeatWrapping; beltTex.repeat.set(L / 0.9, 1);
+    add(new THREE.BoxGeometry(L, 0.04, 0.96), new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.8 }), cx, BY - 0.03, 0, false);
+    [-0.6, 0.6].forEach((z) => add(new THREE.BoxGeometry(L, 0.1, 0.06), orange, cx, BY + 0.01, z));
+    for (let i = 0; i < 6; i++) { const x = cx - L / 2 + 0.4 + i * (L - 0.8) / 5; [-0.45, 0.45].forEach((z) => add(new THREE.CylinderGeometry(0.06, 0.08, BY - 0.25, 10), steel, x, (BY - 0.25) / 2, z)); }
+    [cx - L / 2, cx + L / 2].forEach((x) => { const r = add(new THREE.CylinderGeometry(0.13, 0.13, 1.1, 18), steel, x, BY - 0.1, 0); r.rotation.x = Math.PI / 2; rollers.push(r); });
+    // former (box maker): big rounded housing with a mouth, at slot 0
+    const fx = slotX(0) - 0.15;
+    add(new RoundedBoxGeometry(1.7, 1.9, 1.7, 5, 0.3), shell, fx, BY + 0.75, 0);
+    add(new RoundedBoxGeometry(1.76, 0.42, 1.76, 5, 0.18), orange, fx, BY + 1.75, 0);
+    add(new THREE.BoxGeometry(0.06, 0.95, 0.95), new THREE.MeshStandardMaterial({ color: '#0c0d10' }), fx + 0.86, BY + 0.47, 0, false);
+    add(new THREE.BoxGeometry(1.72, 0.14, 1.72), hazMat, fx, 0.07, 0);
+    beacon = add(new THREE.CylinderGeometry(0.14, 0.14, 0.24, 18), new THREE.MeshStandardMaterial({ color: '#ff7a00', emissive: '#ff6a00', emissiveIntensity: 1, transparent: true, opacity: 0.9 }), fx, BY + 2.1, 0);
+    beaconLight = new THREE.PointLight('#ff7a1a', 4, 4, 1.5); beaconLight.position.set(fx, BY + 2.3, 0); scene.add(beaconLight);
+    // stamp press: gantry posts, orange head with piston and stamp
+    const sx = slotX(ST_STAMP);
+    [-0.85, 0.85].forEach((z) => { add(new RoundedBoxGeometry(0.36, 2.4, 0.36, 3, 0.08), shell, sx, 1.2, z); add(new THREE.BoxGeometry(0.42, 0.14, 0.42), hazMat, sx, 0.07, z); });
+    add(new RoundedBoxGeometry(1.05, 0.95, 2.1, 5, 0.25), orange, sx, 2.75, 0);
+    add(new RoundedBoxGeometry(0.5, 0.3, 0.5, 3, 0.1), graph, sx, 3.3, 0);
+    piston = new THREE.Group(); piston.position.set(sx, 2.3, 0); scene.add(piston);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.0, 16), steel); rod.position.y = -0.3; rod.castShadow = true; piston.add(rod);
+    const head = new THREE.Mesh(new RoundedBoxGeometry(0.66, 0.2, 0.66, 3, 0.05), graph); head.position.y = -0.85; head.castShadow = true; piston.add(head);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.6), new THREE.MeshStandardMaterial({ color: '#1d2a7a', roughness: 0.9 })); pad.position.y = -0.97; piston.add(pad);
+    pressLamp = add(new THREE.SphereGeometry(0.09, 16, 10), new THREE.MeshStandardMaterial({ color: '#331100', emissive: '#ff3300', emissiveIntensity: 0 }), sx + 0.53, 2.95, 0.6, false);
+    // scan arch
+    const ax = slotX(ST_SCAN);
+    add(new THREE.TorusGeometry(0.78, 0.16, 14, 40, Math.PI), shell, ax, BY, 0).rotation.y = Math.PI / 2;
+    scanBeam = add(new THREE.PlaneGeometry(0.03, 1.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.0, 1.4), transparent: true, opacity: 0.0, side: THREE.DoubleSide }), ax, BY + 0.6, 0, false);
+    scanBeam.rotation.y = Math.PI / 2;
+    // bin at the end
+    const bx = slotX(NS) + 1.25;
+    const bin = new THREE.Group(); bin.position.set(bx, 0, 0); scene.add(bin);
+    [[0, 0.04, 0, 1.6, 0.08, 1.6], [0.78, 0.45, 0, 0.08, 0.9, 1.6], [-0.78, 0.45, 0, 0.08, 0.9, 1.6], [0, 0.45, 0.78, 1.6, 0.9, 0.08], [0, 0.45, -0.78, 1.6, 0.9, 0.08]].forEach(([x, y, z, w, h, d]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), orange); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; bin.add(m); });
+    // control console beside the press
+    add(new RoundedBoxGeometry(0.7, 1.1, 0.5, 3, 0.1), shell, sx + 1.2, 0.55, 1.5);
+    [['#ff3b30', -0.15], ['#ffd60a', 0], ['#ffffff', 0.15]].forEach(([c, dx]) => add(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 12), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.4 }), sx + 1.2 + dx, 1.12, 1.5));
+    // boxes: kraft, tape stripe, lid texture blank or stamped
+    const kraft = (stamped) => canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#c99663'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(120,80,40,${0.05 + rand(i) * 0.08})`; g.fillRect(rand(i * 3) * w, rand(i * 7) * h, 2, 6); }
+      g.fillStyle = '#b5824f'; g.fillRect(w / 2 - 22, 0, 44, h);
+      if (stamped) {
+        g.save(); g.translate(w / 2, h / 2); g.rotate(-0.06);
+        g.strokeStyle = 'rgba(30,45,140,0.92)'; g.lineWidth = 8; g.strokeRect(-110, -60, 220, 120);
+        g.fillStyle = 'rgba(30,45,140,0.92)'; g.font = '900 64px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('SHIP', 0, -20); g.font = '900 40px Arial Black, Arial, sans-serif'; g.fillText('IT', 0, 34);
+        g.restore();
+        for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(201,150,99,0.6)'; g.fillRect(w / 2 - 110 + rand(i * 5) * 220, h / 2 - 60 + rand(i * 9) * 120, 3 + rand(i) * 6, 2); }
+      }
+    });
+    const side = new THREE.MeshStandardMaterial({ map: kraft(false), roughness: 0.85 });
+    const lidBlank = side, lidStamp = new THREE.MeshStandardMaterial({ map: kraft(true), roughness: 0.85 });
+    for (let i = 0; i < 14; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(BOX, BOX * 0.8, BOX), [side, side, lidBlank, side, side, side]);
+      m.castShadow = m.receiveShadow = true; scene.add(m); boxes.push({ m, lidBlank, lidStamp });
+    }
+    // soft studio key from upper left, blue floor bounce
+    const key = new THREE.DirectionalLight('#fff6ea', 3.2); key.position.set(-6, 12, 7); key.target.position.set(0, 0, 0);
+    key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
+    key.shadow.bias = -0.0005; key.shadow.radius = 5; scene.add(key, key.target);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#2a5cff', 1.0));
+    // true isometric camera
+    const hf = 7.6; ortho = new THREE.OrthographicCamera(-hf * W / H / 2, hf * W / H / 2, hf / 2, -hf / 2, 0.1, 100);
+    ctx.composer = { render: () => renderer.render(scene, ortho) };
+  },
+  frame(t) {
+    const { p, f } = P(t);
+    beltTex.offset.x = -p * PITCH / 0.9;
+    rollers.forEach((r) => { r.rotation.y = -p * PITCH / 0.13; });
+    // boxes ride the indexed belt; j = box id, slot = p - j
+    const jMax = Math.floor(p), dwell = f > MOVE, u = dwell ? (f - MOVE) / (CYC - MOVE) : 0;
+    boxes.forEach((b) => { b.m.visible = false; });
+    for (let j = jMax; j > jMax - 14; j--) {
+      const s = p - j; if (s < -0.01 || s > NS + 1.2) continue;
+      const b = boxes[((j % 14) + 14) % 14], m = b.m; m.visible = true;
+      let x = slotX(s), y = BY + BOX * 0.4, rz = 0, sc = 1;
+      if (s < 1) { sc = 0.2 + 0.8 * ease.out(s); }                                    // being formed inside the housing
+      if (s > NS) { const k = s - NS; x = slotX(NS) + k * 1.3; y = BY + BOX * 0.4 - 1.6 * k * k; rz = -k * 1.6; }   // tips into the bin
+      const atStamp = Math.abs(s - ST_STAMP) < 0.01;
+      const stamped = s > ST_STAMP + 0.01 || (atStamp && dwell && u > 0.48);
+      if (atStamp && dwell && u > 0.4 && u < 0.62) sc = 1, y -= 0.03;                  // squash on impact
+      m.material[2] = stamped ? b.lidStamp : b.lidBlank;
+      m.position.set(x, y * (s < 1 ? 1 : 1), 0); m.rotation.set(0, 0, rz); m.scale.set(sc, (atStamp && dwell && u > 0.4 && u < 0.62) ? 0.92 : sc, sc);
+      if (s < 1) m.position.y = BY + BOX * 0.4 * sc;
+    }
+    // press: piston strikes in the dwell; lamp flashes on impact
+    const strike = dwell ? Math.sin(Math.PI * Math.min(1, u * 1.05)) : 0;
+    piston.position.y = 2.3 - Math.pow(strike, 0.7) * 0.71;
+    pressLamp.material.emissiveIntensity = dwell && u > 0.45 && u < 0.8 ? 3 : 0.2;
+    // scan beam sweeps over the box at the scan station
+    scanBeam.material.opacity = dwell ? 0.9 * Math.sin(Math.PI * u) : 0;
+    scanBeam.position.x = slotX(ST_SCAN) - 0.35 + 0.7 * u;
+    // beacon spins (flash)
+    const fl = 0.5 + 0.5 * Math.sin(t * 9); beacon.material.emissiveIntensity = 0.6 + 1.6 * fl; beaconLight.intensity = 2 + 6 * fl;
+    // camera: isometric, panning down the line, easing in slightly
+    const k = ease.inOut(t / 4.8);
+    const tx = -1.9 + 3.0 * k, ty = 0.9;
+    ortho.position.set(tx + 9, ty + 7, 2.6);
+    ortho.zoom = 1.0 + 0.08 * k; ortho.updateProjectionMatrix();
+    ortho.lookAt(tx, ty, 0);
+  },
+});
+</script></body></html>

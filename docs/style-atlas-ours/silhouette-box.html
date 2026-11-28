@@ -1,0 +1,169 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Silhouette Box</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Silhouette Box (our style): a paper-cut light box. Opaque cut-paper layers (grass, town, trees, hills) stand one
+// behind another inside a deep walnut frame, lit warm from behind, each layer a step brighter toward the back.
+// The sky sheet carries a cut-out word that glows; town windows wink on, birds cross, layers drift in parallax.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const TW = 1024, TH = 1792;            // texture size for each layer (plane 3.2 x 5.6)
+const PW = 2.95, PH = 5.6;
+let layers = [], sun, birds = [], winMat, glowLight;
+const BLD = []; { let x = 0, i = 0; while (x < 1024) { const w = 70 + rand(i * 5) * 90, h = 120 + rand(i * 11) * 260 + (i % 5 === 2 ? 180 : 0); BLD.push({ x, w, h, i }); x += w; i++; } }
+
+function tex(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+function paperGrain(g, w, h, seed, a = 0.05) {
+  for (let i = 0; i < 2600; i++) {
+    const x = rand(seed + i * 3.1) * w, y = rand(seed + i * 7.7) * h;
+    g.fillStyle = rand(seed + i) > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`;
+    g.fillRect(x, y, 1 + rand(i + seed) * 3, 1);
+  }
+}
+// Cut-paper sheet: fill the shape, then darken all but a lit rim along the top edges (light bleeding past the cut).
+function sheet(pathFn, base, rim, seed) {
+  const c = document.createElement('canvas'); c.width = TW; c.height = TH; const g = c.getContext('2d');
+  g.fillStyle = rim; g.beginPath(); pathFn(g, 0); g.fill();
+  g.globalCompositeOperation = 'source-atop';
+  g.filter = 'blur(5px)'; g.fillStyle = base; g.beginPath(); pathFn(g, 9); g.fill(); g.filter = 'none';
+  paperGrain(g, TW, TH, seed, 0.045);
+  g.globalCompositeOperation = 'source-over';
+  return c;
+}
+const Y = (v) => TH * v;   // helper: fraction of height
+function hills(g, dy, base, amp, f1, f2, ph) {
+  g.moveTo(0, TH); g.lineTo(0, Y(base) + dy);
+  for (let x = 0; x <= TW; x += 8) g.lineTo(x, Y(base) + dy - amp * (0.6 * Math.sin(x / TW * f1 + ph) + 0.4 * Math.sin(x / TW * f2 + ph * 2.3)));
+  g.lineTo(TW, TH); g.closePath();
+}
+function tree(g, x, yb, s, dy, kind) {
+  if (kind === 0) { // pine
+    g.moveTo(x - 6 * s, yb + dy); g.lineTo(x - 6 * s, yb - 20 * s + dy);
+    for (let k = 0; k < 4; k++) { const yy = yb - 20 * s - k * 26 * s; g.lineTo(x - (44 - k * 9) * s, yy + dy); g.lineTo(x - 8 * s, yy - 22 * s + dy); }
+    g.lineTo(x, yb - 150 * s + dy);
+    for (let k = 3; k >= 0; k--) { const yy = yb - 20 * s - k * 26 * s; g.lineTo(x + 8 * s, yy - 22 * s + dy); g.lineTo(x + (44 - k * 9) * s, yy + dy); }
+    g.lineTo(x + 6 * s, yb - 20 * s + dy); g.lineTo(x + 6 * s, yb + dy); g.closePath();
+  } else { // round tree
+    g.moveTo(x + 46 * s, yb - 80 * s + dy); g.arc(x, yb - 80 * s + dy, 46 * s, 0, Math.PI * 2);
+    g.rect(x - 5 * s, yb - 50 * s + dy, 10 * s, 50 * s);
+  }
+}
+
+clip({
+  duration: 4.6,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMapping = THREE.NoToneMapping;
+    scene.background = new THREE.Color('#4a2f2c');
+
+    // --- sky sheet (backmost, brightest): warm gradient, low sun, cut-out word
+    const sky = document.createElement('canvas'); sky.width = TW; sky.height = TH; { const g = sky.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 0, TH);
+      gr.addColorStop(0, '#d9466a'); gr.addColorStop(0.35, '#f47a4f'); gr.addColorStop(0.62, '#ffb860'); gr.addColorStop(0.8, '#ffe2a2'); gr.addColorStop(1, '#fff3d0');
+      g.fillStyle = gr; g.fillRect(0, 0, TW, TH);
+      paperGrain(g, TW, TH, 5, 0.05);
+      // the word, cut from the sheet so the lamp shines straight through
+      g.font = '900 230px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.shadowColor = '#fff0b0'; g.shadowBlur = 40; g.fillStyle = '#fffaf0';
+      g.fillText('BUILD', TW / 2, Y(0.25)); g.shadowBlur = 0;
+      g.font = '700 54px Arial, sans-serif'; g.fillStyle = 'rgba(255,246,225,0.95)';
+      g.fillText('2 0 2 6', TW / 2, Y(0.335));
+    }
+    const skyMesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ map: tex(sky) }));
+    skyMesh.position.z = -3.2; scene.add(skyMesh);
+    // sun disc rising behind the far hills
+    sun = new THREE.Mesh(new THREE.CircleGeometry(0.42, 64), new THREE.MeshBasicMaterial({ color: '#fffbe9' }));
+    sun.position.set(0.35, -0.6, -3.1); scene.add(sun);
+    const halo = new THREE.Mesh(new THREE.CircleGeometry(0.85, 64), new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.35 }));
+    halo.position.z = -0.01; sun.add(halo);
+    // birds
+    for (let i = 0; i < 5; i++) {
+      const s = new THREE.Shape(); s.moveTo(-0.06, 0.02); s.quadraticCurveTo(-0.03, 0.035, 0, 0); s.quadraticCurveTo(0.03, 0.035, 0.06, 0.02); s.quadraticCurveTo(0.03, 0.022, 0, -0.008); s.quadraticCurveTo(-0.03, 0.022, -0.06, 0.02);
+      const b = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: '#7a2a3a' }));
+      b.scale.setScalar(0.9 + rand(i) * 0.6); b.position.z = -2.9; scene.add(b); birds.push({ b, i });
+    }
+
+    // --- paper layers, back to front: each one a step darker
+    const defs = [
+      { z: -2.55, base: '#f39463', rim: '#ffd59a', drift: 0.10, path: (g, d) => hills(g, d, 0.66, 70, 5, 11, 0.4) },
+      { z: -1.95, base: '#d8624f', rim: '#ffb07a', drift: -0.08, path: (g, d) => { hills(g, d, 0.71, 55, 3.4, 9, 2.0);
+          for (let i = 0; i < 9; i++) { const x = 60 + i * 115 + rand(i * 9) * 40; tree(g, x, Y(0.71) - 30 + rand(i) * 40, 0.55 + rand(i + 3) * 0.3, d, i % 3 === 0 ? 1 : 0); } } },
+      { z: -1.35, base: '#9c3550', rim: '#e56a5e', drift: 0.06, path: (g, d) => { // town skyline
+          g.moveTo(0, TH); const yb = Y(0.79);
+          BLD.forEach(({ x, w, h, i }) => {
+            g.lineTo(x, yb - h + d); if (i % 4 === 1) { g.lineTo(x + w / 2, yb - h - 70 + d); } if (i % 7 === 3) { g.lineTo(x + w * 0.45, yb - h + d); g.lineTo(x + w * 0.45, yb - h - 120 + d); g.lineTo(x + w * 0.55, yb - h - 120 + d); g.lineTo(x + w * 0.55, yb - h + d); }
+            g.lineTo(x + w, yb - h + d); });
+          g.lineTo(TW, TH); g.closePath(); } },
+      { z: -0.75, base: '#561d45', rim: '#a8405a', drift: -0.05, path: (g, d) => { hills(g, d, 0.86, 40, 2.2, 7, 4.1);
+          for (let i = 0; i < 7; i++) { const x = rand(i * 13 + 1) * TW; tree(g, x, Y(0.86) - 10, 1.1 + rand(i * 2) * 0.6, d, i % 2); } } },
+      { z: -0.15, base: '#1e0c1f', rim: '#5a2140', drift: 0.03, path: (g, d) => { hills(g, d, 0.9, 34, 4, 13, 1.3);
+          // a big leaning tree on the left edge, branches reaching into the sky
+          g.moveTo(-20, TH); g.lineTo(30, Y(0.55) + d); g.quadraticCurveTo(110, Y(0.6) + d, 120, Y(0.75) + d); g.lineTo(150, TH); g.closePath();
+          [[90, 0.62, 230, 0.5], [105, 0.68, 170, 0.6], [70, 0.57, 190, 0.42]].forEach(([x0, y0, len, yy]) => { g.moveTo(x0, Y(y0) + d); g.quadraticCurveTo(x0 + len * 0.5, Y(yy) - 30 + d, x0 + len, Y(yy) - 60 + d); g.quadraticCurveTo(x0 + len * 0.5, Y(yy) - 12 + d, x0 + 6, Y(y0) + 16 + d); });
+          for (let i = 0; i < 14; i++) { const a = rand(i * 4.1) * 1.2 - 0.2, r = 70 + rand(i * 2.9) * 160, cx = 120 + Math.cos(a) * r, cy = Y(0.5) + Math.sin(a) * r * 0.6 - 40;
+            g.moveTo(cx + 34 + rand(i) * 20, cy + d); g.arc(cx, cy + d, 34 + rand(i) * 20, 0, Math.PI * 2); }
+          for (let i = 0; i < 60; i++) { const x = rand(i * 3.3) * TW, hh = 40 + rand(i * 7.1) * 120; g.moveTo(x - 6, Y(0.94) + d); g.quadraticCurveTo(x + 4 * (rand(i) - 0.5) * 6, Y(0.94) - hh * 0.6 + d, x + (rand(i + 2) - 0.5) * 40, Y(0.94) - hh + d); g.lineTo(x + 6, Y(0.94) + d); }
+          // fence posts and a sign-board
+          for (let i = 0; i < 6; i++) g.rect(TW * 0.62 + i * 52, Y(0.885) + d, 12, 110);
+          g.rect(TW * 0.62, Y(0.9) + d, 270, 10); } },
+    ];
+    defs.forEach((L, i) => {
+      const c = sheet(L.path, L.base, L.rim, 100 + i * 50);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ map: tex(c), alphaTest: 0.5 }));
+      m.position.z = L.z; scene.add(m); layers.push({ m, L }); if (i === 2) ctx.townTex = m.material.map;
+    });
+    // town windows (a strip in front of the town sheet), each with its own switch-on time
+    const wc = document.createElement('canvas'); wc.width = TW; wc.height = TH; { const g = wc.getContext('2d');
+      g.fillStyle = '#000'; g.fillRect(0, 0, TW, TH); let n = 0;
+      BLD.forEach(({ x, w, h, i }) => { const yb = Y(0.79), cols = Math.floor((w - 16) / 22), rows = Math.floor((h - 40) / 30);
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { n++; if (rand(n * 3.7 + i) < 0.35) continue;
+          const v = Math.floor(10 + rand(n * 9.1) * 240); g.fillStyle = `rgb(255,${v},0)`; g.fillRect(Math.round(x + 12 + c * 22), Math.round(yb - h + 22 + r * 30), 11, 15); } });
+    }
+    const wt = new THREE.CanvasTexture(wc); wt.minFilter = wt.magFilter = THREE.NearestFilter; wt.generateMipmaps = false;
+    winMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: wt }, town: { value: ctx.townTex }, k: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+      fragmentShader: 'uniform sampler2D map, town; uniform float k; varying vec2 vUv; void main(){ vec4 c = texture2D(map, vUv); float on = step(0.9, c.r) * step(c.g, k) * step(0.5, texture2D(town, vUv).a); gl_FragColor = vec4(vec3(1.0, 0.82, 0.45) * 1.15, on); }' });
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), winMat); win.position.z = -1.34; scene.add(win); layers.push({ m: win, L: defs[2] });
+
+    // --- the deep frame: walnut box with a warm interior
+    const wood = new THREE.MeshStandardMaterial({ color: '#b98a5c', roughness: 0.55 });
+    const inner = new THREE.MeshStandardMaterial({ color: '#e8c9a6', roughness: 0.95 });
+    const ow = 2.62, oh = 4.62, depth = 3.6, t = 0.3;
+    [[0, oh / 2, ow + t * 2, t], [0, -oh / 2, ow + t * 2, t], [-ow / 2, 0, t, oh], [ow / 2, 0, t, oh]].forEach(([x, y, w, h]) => {
+      const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.3), wood); f.position.set(x, y, 0.15); scene.add(f);
+    });
+    // the box itself: four solid walls lined with warm card, lit from inside
+    [[-(ow / 2 + 0.05), 0, 0.1, oh + 0.2], [ow / 2 + 0.05, 0, 0.1, oh + 0.2], [0, oh / 2 + 0.05, ow + 0.2, 0.1], [0, -(oh / 2 + 0.05), ow + 0.2, 0.1]].forEach(([x, y, w, h]) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), inner); p.position.set(x, y, -depth / 2 + 0.05); scene.add(p); });
+    glowLight = new THREE.PointLight('#ff9a52', 6, 7, 1.5); glowLight.position.set(0, -0.6, -2.9); scene.add(glowLight);
+    const front = new THREE.DirectionalLight('#ffcf9a', 1.4); front.position.set(-2, 3, 6); scene.add(front);
+    scene.add(new THREE.AmbientLight('#40202a', 0.6));
+
+    camera.fov = 30; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.4, 0.5, 0.82));
+    composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, { camera }) {
+    const k = ease.inOut(t / 4.6);
+    // slow push with a sideways glide so the layers slide against each other
+    camera.position.set(-0.55 + 1.1 * k, 0.0 - 0.2 * k, 10.0 - 0.8 * k);
+    camera.lookAt(0.05 * k, -0.05, -1.5);
+    layers.forEach(({ m, L }) => { m.position.x = L.drift * Math.sin(t * 0.9 + L.z); });
+    sun.position.y = -0.95 + 0.5 * ease.out(seg(t, 0, 4.6));
+    birds.forEach(({ b, i }) => {
+      const u = t / 4.6; b.position.x = -1.9 + u * 3.4 + i * 0.16 - (i % 2) * 0.05; b.position.y = 1.0 + i * 0.07 * (i % 2 ? -1 : 1) + 0.05 * Math.sin(t * 3 + i);
+      b.scale.y = (0.9 + rand(i) * 0.6) * (0.6 + 0.4 * Math.abs(Math.sin(t * 9 + i * 1.7)));
+    });
+    winMat.uniforms.k.value = 0.08 + 0.95 * seg(t, 0.4, 3.6);
+    glowLight.intensity = 5 + 1.2 * Math.sin(t * 2.1);
+  },
+});
+</script></body></html>

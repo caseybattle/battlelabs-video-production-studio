@@ -1,0 +1,162 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Circuit Town</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Circuit Town (our style): a circuit board filmed like a city at night from street level. Gold traces are the
+// avenues, chips are blocks, electrolytic capacitors are towers. Warm white pulses run one way down the traces and
+// red ones the other, like traffic; little status lights blink on the blocks. The camera skims low down the main
+// bus with a shallow miniature focus. Dark ground on purpose.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const BS = 16, TX = 2048;
+let pulses, pulseData = [], leds = [], bokeh, dummy = new THREE.Object3D();
+const traces = [];       // polylines in world xz: {pts:[[x,z],...], w, live}
+
+function buildTraces() {
+  // main bus down the street the camera flies along, jogging 45 degrees once
+  for (let k = -2; k <= 2; k++) { const x = k * 0.11; traces.push({ pts: [[x, 8], [x, -1.6], [x + 0.7, -2.3], [x + 0.7, -8]], w: 0.045, live: true }); }
+  // cross streets
+  [[4.2, 3], [0.9, 3], [-4.6, 3]].forEach(([z, n]) => { for (let k = 0; k < n; k++) { const zz = z + k * 0.11; traces.push({ pts: [[-8, zz], [-3.2, zz], [-2.7, zz - 0.5], [8, zz - 0.5]], w: 0.04, live: true }); } });
+  // side avenues
+  [-3.6, 3.4].forEach((x0, s) => { for (let k = 0; k < 3; k++) { const x = x0 + k * 0.1; traces.push({ pts: [[x, 8], [x, 2.2], [x + (s ? -0.6 : 0.6), 1.6], [x + (s ? -0.6 : 0.6), -8]], w: 0.035, live: true }); } });
+  // alleys: short routed traces with one 45 degree bend
+  for (let i = 0; i < 90; i++) {
+    let x = (rand(i * 3.1) - 0.5) * 14, z = (rand(i * 7.3) - 0.5) * 14;
+    if (Math.abs(x) < 0.55) x += x < 0 ? -0.8 : 0.8;
+    const L1 = 0.4 + rand(i * 1.7) * 1.6, L2 = 0.2 + rand(i * 2.9) * 1.0, horiz = rand(i * 5.5) > 0.5, sg = rand(i * 9.1) > 0.5 ? 1 : -1;
+    const p0 = [x, z], p1 = horiz ? [x + L1 * sg, z] : [x, z + L1 * sg], d = 0.3 * sg;
+    const p2 = [p1[0] + d, p1[1] + d], p3 = horiz ? [p2[0] + L2 * sg, p2[1]] : [p2[0], p2[1] + L2 * sg];
+    traces.push({ pts: [p0, p1, p2, p3], w: 0.018 + rand(i) * 0.014, live: rand(i * 4.4) > 0.6, via: true });
+  }
+}
+const toPx = (x, z) => [(x / BS + 0.5) * TX, (z / BS + 0.5) * TX];
+
+function polyLen(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; }
+function along(pts, s) {
+  for (let i = 1; i < pts.length; i++) {
+    const dx = pts[i][0] - pts[i - 1][0], dz = pts[i][1] - pts[i - 1][1], l = Math.hypot(dx, dz);
+    if (s <= l || i === pts.length - 1) { const u = Math.min(1, s / l); return [pts[i - 1][0] + dx * u, pts[i - 1][1] + dz * u, Math.atan2(dx, dz)]; }
+    s -= l;
+  }
+}
+
+clip({
+  duration: 4.8,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 0.95;
+    scene.background = new THREE.Color('#0a2219');
+    scene.fog = new THREE.Fog('#0a2219', 3.0, 15);
+    buildTraces();
+    // board textures: colour, metalness, roughness, all drawn from the same trace list
+    const draw = (g, mode) => {
+      g.fillStyle = mode === 'c' ? '#0c3a22' : mode === 'm' ? '#000' : '#8c8c8c'; g.fillRect(0, 0, TX, TX);
+      if (mode === 'c') for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(${rand(i) > 0.5 ? '0,0,0' : '60,120,80'},0.06)`; g.fillRect(rand(i * 3.3) * TX, rand(i * 7.7) * TX, 6, 6); }
+      const col = mode === 'c' ? '#b98a35' : mode === 'm' ? '#fff' : '#787878';
+      g.strokeStyle = col; g.fillStyle = col; g.lineJoin = 'round'; g.lineCap = 'round';
+      traces.forEach((tr) => { g.lineWidth = tr.w / BS * TX; g.beginPath(); tr.pts.forEach(([x, z], i) => { const [px, py] = toPx(x, z); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+        if (tr.via) [tr.pts[0], tr.pts[tr.pts.length - 1]].forEach(([x, z]) => { const [px, py] = toPx(x, z); g.beginPath(); g.arc(px, py, 6, 0, 7); g.fill(); if (mode === 'c') { g.fillStyle = '#05140c'; g.beginPath(); g.arc(px, py, 2.5, 0, 7); g.fill(); g.fillStyle = col; } }); });
+      // ground pour hatching near the edges, pads under the chips
+      if (mode === 'c') {
+        g.fillStyle = 'rgba(235,240,230,0.85)'; g.font = 'bold 40px "Courier New", monospace';
+        [['MADE WITH CODE', 0.75, 5.6], ['REV 14', -2.3, 5.9], ['BATTLE LABS', 1.0, -6.0], ['C14', 1.25, 0.25], ['U7', -1.0, 0.95], ['SHIP IT', -3.0, -1.9]].forEach(([s, x, z]) => { const [px, py] = toPx(x, z); g.fillText(s, px, py); });
+      }
+    };
+    const cTex = canvasTex(TX, TX, (g) => draw(g, 'c')), mTex = canvasTex(TX, TX, (g) => draw(g, 'm'), { linear: true }), rTex = canvasTex(TX, TX, (g) => draw(g, 'r'), { linear: true });
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(BS, BS), new THREE.MeshStandardMaterial({ map: cTex, metalnessMap: mTex, metalness: 1, roughnessMap: rTex, roughness: 1 }));
+    board.rotation.x = -Math.PI / 2; board.receiveShadow = true; scene.add(board);
+    // environment: dark with a few warm strips so the gold catches highlights
+    const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.background = new THREE.Color('#030806');
+    [[0, 3, -8, '#8a7050', 10, 2], [-6, 2, 2, '#304070', 3, 2], [5, 4, 4, '#704020', 4, 1]].forEach(([x, y, z, c, w, h]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); });
+    scene.environment = pm.fromScene(es, 0.03).texture;
+    // components
+    const black = new THREE.MeshStandardMaterial({ color: '#141518', roughness: 0.55, metalness: 0.1 });
+    const tin = new THREE.MeshStandardMaterial({ color: '#d8dde2', roughness: 0.25, metalness: 1 });
+    const chipTop = (label) => new THREE.MeshStandardMaterial({ roughness: 0.6, map: canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#17181c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { g.fillStyle = 'rgba(255,255,255,0.025)'; g.fillRect(rand(i) * w, rand(i * 3) * h, 3, 3); }
+      g.fillStyle = '#c9ccd2'; g.textAlign = 'center'; g.font = 'bold 40px "Courier New", monospace'; g.fillText(label, w / 2, h / 2 + 4);
+      g.font = '22px "Courier New", monospace'; g.fillText('BL-14  2026', w / 2, h / 2 + 40); g.beginPath(); g.arc(30, 30, 9, 0, 7); g.fill();
+    }) });
+    const pinGeo = new THREE.BoxGeometry(0.03, 0.025, 0.12), pinMats = []; const pinList = [];
+    function chip(x, z, w, d, label, ry = 0) {
+      const top = chipTop(label), h = 0.16;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [black, black, top, black, black, black]); m.position.set(x, h / 2 + 0.03, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m);
+      const n = Math.floor(w / 0.09), nd = Math.floor(d / 0.09);
+      for (let i = 0; i < n; i++) [-1, 1].forEach((s) => pinList.push([x - w / 2 + (i + 0.5) * w / n, z + s * (d / 2 + 0.05), 0]));
+      for (let i = 0; i < nd; i++) [-1, 1].forEach((s) => pinList.push([x + s * (w / 2 + 0.05), z - d / 2 + (i + 0.5) * d / nd, Math.PI / 2]));
+    }
+    chip(-1.55, 2.0, 1.25, 1.25, 'IDEA'); chip(1.75, -0.9, 1.4, 1.4, 'BUILD'); chip(-1.7, -2.9, 1.05, 1.05, 'CORE');
+    chip(1.3, 3.0, 0.55, 0.95, 'U2'); chip(-1.05, 4.6, 0.5, 0.8, 'U3'); chip(1.6, 5.2, 1.0, 0.6, 'SHIP'); chip(2.2, -4.4, 0.9, 0.9, 'U9'); chip(-3.6, 0.2, 0.9, 1.4, 'MEM');
+    const pins = new THREE.InstancedMesh(pinGeo, tin, pinList.length);
+    pinList.forEach(([x, z, r], i) => { dummy.position.set(x, 0.035, z); dummy.rotation.set(0, r, 0); dummy.updateMatrix(); pins.setMatrixAt(i, dummy.matrix); }); scene.add(pins);
+    // electrolytic capacitors as towers: sleeve, tin top with score, polarity stripe
+    const sleeve = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#1c2340'; g.fillRect(0, 0, w, h); g.fillStyle = '#8d97b8'; g.fillRect(w * 0.7, 0, w * 0.12, h); g.fillStyle = '#1c2340'; g.font = 'bold 26px monospace'; for (let y = 16; y < h; y += 34) g.fillText('-', w * 0.74, y); });
+    const sleeveMat = new THREE.MeshStandardMaterial({ map: sleeve, roughness: 0.35, metalness: 0.2 });
+    [[0.85, 0.7, 0.22, 0.95], [-0.85, -0.7, 0.27, 1.25], [0.9, -3.4, 0.2, 0.8], [-0.95, 3.2, 0.18, 0.6], [2.7, 1.4, 0.3, 1.3], [-2.9, -0.9, 0.28, 1.05], [0.95, 2.1, 0.15, 0.5], [-0.9, 1.0, 0.16, 0.7], [2.9, -2.4, 0.24, 0.9], [-2.6, 3.9, 0.22, 0.85], [0.75, -1.2, 0.2, 1.1], [-0.8, -2.6, 0.24, 1.4], [1.05, -5.2, 0.3, 1.6], [-1.1, -5.8, 0.26, 1.2], [0.7, 4.9, 0.16, 0.55]].forEach(([x, z, r, h]) => {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28), [sleeveMat, tin, black]); c.position.set(x, h / 2 + 0.02, z); c.rotation.y = rand(x * 9 + z) * 6; c.castShadow = c.receiveShadow = true; scene.add(c);
+      const sc = new THREE.Mesh(new THREE.BoxGeometry(r * 1.6, 0.006, 0.012), black); sc.position.set(x, h + 0.025, z); scene.add(sc);
+      const sc2 = sc.clone(); sc2.rotation.y = Math.PI / 2; scene.add(sc2);
+    });
+    // tiny SMD parts: resistors and ceramic caps, black/tan bodies with tin ends
+    const smd = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.06, 0.08), new THREE.MeshStandardMaterial({ color: '#2a2622', roughness: 0.5 }), 140);
+    const smdC = new THREE.Color(), tan = new THREE.Color('#b08a5a'), blk = new THREE.Color('#25221f');
+    for (let i = 0; i < 140; i++) {
+      let x = (rand(i * 2.3 + 1) - 0.5) * 12, z = (rand(i * 4.1 + 2) - 0.5) * 12; if (Math.abs(x) < 0.5) x += x < 0 ? -0.7 : 0.7;
+      dummy.position.set(x, 0.05, z); dummy.rotation.set(0, rand(i) > 0.5 ? 0 : Math.PI / 2, 0); dummy.updateMatrix(); smd.setMatrixAt(i, dummy.matrix);
+      smd.setColorAt(i, smdC.copy(rand(i * 6.6) > 0.5 ? tan : blk));
+    }
+    smd.castShadow = true; scene.add(smd);
+    // header pins block
+    const hdr = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.22), black); hdr.position.set(-2.3, 0.11, 5.6); scene.add(hdr);
+    const hp = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.45, 0.05), new THREE.MeshStandardMaterial({ color: '#e0b050', metalness: 1, roughness: 0.3 }), 20);
+    for (let i = 0; i < 20; i++) { dummy.position.set(-3.2 + i * 0.1, 0.3, 5.6); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); hp.setMatrixAt(i, dummy.matrix); } scene.add(hp);
+    // status LEDs: small glowing bodies on the blocks
+    [[-1.0, 1.55, 'r'], [1.15, -0.05, 'g'], [-1.25, -2.25, 'a'], [1.55, 2.4, 'g'], [-1.4, 4.1, 'r'], [2.3, -3.8, 'a'], [0.55, -1.6, 'r'], [-0.55, 0.15, 'g'], [-0.6, 2.7, 'a'], [0.6, 4.0, 'r']].forEach(([x, z, c], i) => {
+      const col = c === 'r' ? new THREE.Color(4, 0.3, 0.2) : c === 'g' ? new THREE.Color(0.4, 4, 0.8) : new THREE.Color(4, 1.8, 0.2);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.06), new THREE.MeshBasicMaterial({ color: col.clone() })); m.position.set(x, 0.07, z); scene.add(m);
+      leds.push({ m, col, i });
+    });
+    // traffic: pulses on the live traces
+    traces.forEach((tr, ti) => { if (!tr.live) return; const L = polyLen(tr.pts), n = Math.max(1, Math.round(L / 3.2));
+      for (let k = 0; k < n; k++) pulseData.push({ tr, L, ph: (k + rand(ti * 13 + k)) / n, sp: 1.6 + rand(ti * 3 + k) * 1.4, dir: rand(ti * 5 + k * 7) > 0.45 ? 1 : -1 }); });
+    pulses = new THREE.InstancedMesh(new THREE.BoxGeometry(0.026, 0.016, 0.16), new THREE.MeshBasicMaterial({ color: '#ffffff' }), pulseData.length);
+    pulseData.forEach((p, i) => pulses.setColorAt(i, p.dir > 0 ? new THREE.Color(2.6, 2.0, 1.2) : new THREE.Color(2.8, 0.25, 0.18)));
+    scene.add(pulses);
+    // moonlight from far ahead, faint warm fill
+    const moon = new THREE.DirectionalLight('#9fb6ff', 2.2); moon.position.set(-4, 3, -6); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
+    Object.assign(moon.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 0.5, far: 25 }); moon.shadow.bias = -0.0005; scene.add(moon);
+    scene.add(new THREE.HemisphereLight('#2c5a48', '#020403', 0.6));
+    const glow = new THREE.PointLight('#ffb060', 7, 6, 1.3); glow.position.set(0, 0.6, 1.0); scene.add(glow); ctx.glow = glow;
+    camera.fov = 44; camera.near = 0.02; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.5, 0.3, 0.92));
+    bokeh = new BokehPass(scene, camera, { focus: 2.2, aperture: 0.0015, maxblur: 0.0025 });
+    composer.addPass(bokeh); composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, ctx) {
+    const { camera } = ctx;
+    pulseData.forEach((p, i) => {
+      let s = ((p.ph * p.L + p.dir * t * p.sp) % p.L + p.L) % p.L;
+      const [x, z, a] = along(p.tr.pts, s);
+      dummy.position.set(x, 0.022, z); dummy.rotation.set(0, a, 0); dummy.updateMatrix(); pulses.setMatrixAt(i, dummy.matrix);
+    });
+    pulses.instanceMatrix.needsUpdate = true;
+    leds.forEach(({ m, col, i }) => { const on = (Math.floor(t * (2 + (i % 3))) + i) % 3 !== 0 ? 1 : 0.08; m.material.color.copy(col).multiplyScalar(on); });
+    // skim low down the main bus, slight weave and a gentle rise
+    const k = ease.inOut(t / 4.8);
+    const z = 6.6 - 3.6 * k;
+    camera.position.set(0.12 + 0.18 * Math.sin(t * 0.9), 1.5 + 0.2 * k, z + 0.6);
+    camera.lookAt(-0.05 + 0.12 * Math.sin(t * 0.7 + 1), 0.0, z - 2.0);
+    bokeh.uniforms.focus.value = 2.4;
+    ctx.glow.position.set(camera.position.x, 1.3, z - 2.6);
+  },
+});
+</script></body></html>

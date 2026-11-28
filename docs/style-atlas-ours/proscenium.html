@@ -1,0 +1,154 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Proscenium</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Proscenium (our style): a toy theatre at night, filmed head-on. Crimson velvet curtains under a gilt arch part
+// and gather into deep folds, revealing painted flats (a night sky with a moon, layered hills, rolling waves) on a
+// worn timber stage. Footlights glow; a hard follow-spot sweeps in from the wing, its beam visible in the haze,
+// and lands on a hanging sign with our line. The camera pushes slowly through the arch. Warm and dark on purpose.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const DUR = 4.8, OW = 3.6, OB = -2.0, OT = 2.5;      // opening width, bottom, top
+let curtains = [], spot, beam, sign, foot;
+
+function painted(col, w, h, draw) {
+  return canvasTex(w, h, (g) => { g.fillStyle = col; g.fillRect(0, 0, w, h); if (draw) draw(g, w, h);
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rand(i) > 0.5 ? '255,240,220' : '0,0,0'},${0.03 + rand(i + 3) * 0.04})`; g.fillRect(rand(i + 7) * w, rand(i + 11) * h, 6 + rand(i + 1) * 30, 2 + rand(i + 2) * 3); } });
+}
+function flat(shape, tex, z, col) {
+  const geo = new THREE.ShapeGeometry(shape, 24); geo.computeBoundingBox();
+  const bb = geo.boundingBox, uv = geo.attributes.uv, p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - bb.min.x) / (bb.max.x - bb.min.x), (p.getY(i) - bb.min.y) / (bb.max.y - bb.min.y));
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, color: col || '#ffffff', roughness: 0.9, side: THREE.DoubleSide }));
+  m.position.z = z; m.castShadow = m.receiveShadow = true; return m;
+}
+
+clip({
+  duration: DUR,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.15;
+    scene.background = new THREE.Color('#0a0304');
+    // warm env for the gilt
+    const envScene = new THREE.Scene(); envScene.background = new THREE.Color('#120604');
+    const lamp = new THREE.Mesh(new THREE.PlaneGeometry(6, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb060').multiplyScalar(3), side: THREE.DoubleSide })); lamp.position.set(0, -3, 4); lamp.lookAt(0, 0, 0); envScene.add(lamp);
+    const lamp2 = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe2b0').multiplyScalar(2), side: THREE.DoubleSide })); lamp2.position.set(-3, 4, 3); lamp2.lookAt(0, 0, 0); envScene.add(lamp2);
+    const lamp3 = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc078').multiplyScalar(1.6), side: THREE.DoubleSide })); lamp3.position.set(0, 1, 9); lamp3.lookAt(0, 0, 0); envScene.add(lamp3);
+    // the warm env lights only the gilt and the velvet, so the painted set stays dark until the spot finds it
+    const envTex = new THREE.PMREMGenerator(renderer).fromScene(envScene, 0.03).texture;
+    const gilt = new THREE.MeshStandardMaterial({ color: '#d9a74a', metalness: 1, roughness: 0.32, envMap: envTex, envMapIntensity: 1.6 });
+    // gilt proscenium arch: outer slab with an arched opening
+    const outer = new THREE.Shape(); outer.moveTo(-2.7, -2.5); outer.lineTo(2.7, -2.5); outer.lineTo(2.7, 3.4); outer.quadraticCurveTo(0, 4.6, -2.7, 3.4); outer.closePath();
+    const hole = new THREE.Path(); hole.moveTo(-OW / 2, OB); hole.lineTo(OW / 2, OB); hole.lineTo(OW / 2, OT - 0.3); hole.quadraticCurveTo(0, OT + 0.55, -OW / 2, OT - 0.3); hole.closePath(); outer.holes.push(hole);
+    const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.25, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 3, curveSegments: 32 }), gilt);
+    arch.position.z = 0.35; arch.castShadow = true; scene.add(arch);
+    // a red painted inlay band on the arch face
+    const inlay = new THREE.Shape(); inlay.moveTo(-2.45, -2.3); inlay.lineTo(2.45, -2.3); inlay.lineTo(2.45, 3.25); inlay.quadraticCurveTo(0, 4.3, -2.45, 3.25); inlay.closePath();
+    const ih = new THREE.Path(); ih.moveTo(-OW / 2 - 0.22, OB - 0.2); ih.lineTo(OW / 2 + 0.22, OB - 0.2); ih.lineTo(OW / 2 + 0.22, OT - 0.2); ih.quadraticCurveTo(0, OT + 0.8, -OW / 2 - 0.22, OT - 0.2); ih.closePath(); inlay.holes.push(ih);
+    const inl = new THREE.Mesh(new THREE.ShapeGeometry(inlay, 32), new THREE.MeshStandardMaterial({ color: '#5a0d14', roughness: 0.6, emissive: '#3a0508', emissiveIntensity: 1 })); inl.position.z = 0.69; scene.add(inl);
+    // medallion at the top
+    const med = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 12, 40), gilt); med.position.set(0, 3.55, 0.72); scene.add(med);
+    const star = new THREE.Mesh(new THREE.CircleGeometry(0.22, 5), new THREE.MeshStandardMaterial({ color: '#f3d27a', metalness: 1, roughness: 0.25, envMap: envTex })); star.position.set(0, 3.55, 0.73); scene.add(star);
+    // timber stage and apron
+    const boards = canvasTex(1024, 1024, (g, w, h) => {
+      for (let i = 0; i < 12; i++) { const v = 70 + rand(i) * 30; g.fillStyle = `rgb(${v + 50},${v + 18},${v - 20})`; g.fillRect(i * w / 12, 0, w / 12, h);
+        g.fillStyle = 'rgba(20,8,0,0.8)'; g.fillRect(i * w / 12, 0, 3, h);
+        for (let k = 0; k < 30; k++) { g.fillStyle = `rgba(30,12,0,${0.05 + rand(i * 50 + k) * 0.12})`; g.fillRect(i * w / 12 + rand(i * 7 + k) * w / 12, rand(i + k * 3) * h, 2, 40 + rand(k) * 200); } }
+      for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(255,220,170,${0.04 + rand(k + 90) * 0.06})`; g.beginPath(); g.ellipse(rand(k + 40) * w, rand(k + 60) * h, 30 + rand(k) * 60, 10, 0, 0, Math.PI * 2); g.fill(); }
+    }, { repeat: [1, 1] });
+    const stage = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.3, 5.0), new THREE.MeshStandardMaterial({ map: boards, roughness: 0.7 }));
+    stage.position.set(0, OB - 0.15, -1.2); stage.receiveShadow = true; scene.add(stage);
+    const apronFace = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.6, 0.2), new THREE.MeshStandardMaterial({ color: '#3a0a0e', roughness: 0.8 })); apronFace.position.set(0, OB - 0.42, 1.35); scene.add(apronFace);
+    // footlights
+    foot = new THREE.Group(); scene.add(foot);
+    for (let i = 0; i < 9; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc070').multiplyScalar(2.2), toneMapped: false })); b.position.set(-1.6 + i * 0.4, OB + 0.04, 1.05); foot.add(b);
+      const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 16, 1, true, 0, Math.PI), gilt); hood.rotation.set(Math.PI / 2, 0, Math.PI / 2); hood.position.set(-1.6 + i * 0.4, OB + 0.06, 1.12); scene.add(hood); }
+    const footLight = new THREE.PointLight('#ff9a40', 6, 5, 1.5); footLight.position.set(0, OB + 0.25, 1.0); scene.add(footLight); ctx.footLight = footLight;
+    // painted flats: sky drop, moon, far hills, near hills, waves, wings
+    const sky = painted('#16224f', 512, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d1640'); gr.addColorStop(1, '#2d3f86'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) { g.fillStyle = '#ffe9b0'; const x = rand(i) * w, y = rand(i + 30) * h * 0.65, r = 1 + rand(i + 4) * 2.5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); } });
+    const drop = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 5.2), new THREE.MeshStandardMaterial({ map: sky, roughness: 0.95 })); drop.position.set(0, 0.4, -3.4); drop.receiveShadow = true; scene.add(drop);
+    const moon = new THREE.Shape(); moon.absarc(0, 0, 0.42, 0, Math.PI * 2, false); const bite = new THREE.Path(); bite.absarc(0.2, 0.12, 0.36, 0, Math.PI * 2, true); moon.holes.push(bite);
+    const moonM = flat(moon, painted('#f4dc93', 64, 64), -3.2); moonM.position.set(1.05, 1.9, -3.2); scene.add(moonM);
+    const hills = (yb, amp, seed, phase) => { const s = new THREE.Shape(); s.moveTo(-2.4, yb - 1.2); for (let i = 0; i <= 24; i++) { const x = -2.4 + i * 0.2; s.lineTo(x, yb + amp * (0.5 + 0.5 * Math.sin(x * 1.3 + phase)) + 0.1 * Math.sin(x * 4 + seed)); } s.lineTo(2.4, yb - 1.2); s.closePath(); return s; };
+    scene.add(flat(hills(-0.6, 0.9, 1, 0.4), painted('#2f6a5a', 256, 256), -2.6));
+    scene.add(flat(hills(-1.25, 0.6, 3, 2.2), painted('#3f8a4a', 256, 256), -1.9));
+    const waves = new THREE.Shape(); waves.moveTo(-2.4, OB); for (let i = 0; i <= 48; i++) { const x = -2.4 + i * 0.1; waves.lineTo(x, OB + 0.42 + 0.12 * Math.sin(i * 0.9)); } waves.lineTo(2.4, OB); waves.closePath();
+    const wavesM = flat(waves, painted('#2d6fd0', 256, 64, (g, w, h) => { g.strokeStyle = '#bfe3ff'; g.lineWidth = 4; for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(i * w / 8 + 16, 22, 14, Math.PI, 0); g.stroke(); } }), -1.2);
+    scene.add(wavesM); ctx.waves = wavesM;
+    const wing = (x, flip) => { const s = new THREE.Shape(); s.moveTo(0, OB); s.lineTo(0.9, OB); s.lineTo(0.9, -0.2); for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI; s.lineTo(0.45 + Math.cos(a) * 0.62, 0.6 + Math.sin(a) * 0.9 + 0.12 * Math.sin(i * 2.7)); } s.lineTo(0, -0.2); s.closePath();
+      const m = flat(s, painted('#173322', 128, 256, (g, w, h) => { g.fillStyle = '#5a3418'; g.fillRect(w * 0.42, h * 0.55, w * 0.16, h * 0.45); }), -0.5); m.position.x = x; if (flip) m.scale.x = -1; return m; };
+    scene.add(wing(-OW / 2 - 0.05, false)); scene.add(wing(OW / 2 + 0.05, true));
+    // the hanging sign
+    sign = new THREE.Group(); sign.position.set(0, 0.75, -0.9); scene.add(sign);
+    const signTex = canvasTex(1024, 384, (g, w, h) => { g.fillStyle = '#efe2c2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8a1018'; g.lineWidth = 16; g.strokeRect(22, 22, w - 44, h - 44);
+      g.fillStyle = '#8a1018'; g.font = '900 170px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SHIP IT', w / 2, h * 0.47);
+      g.font = 'italic 700 38px Georgia, serif'; g.fillStyle = '#5a2a10'; g.fillText('tonight only', w / 2, h * 0.82);
+      for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(90,50,10,${0.03 + rand(i) * 0.05})`; g.fillRect(rand(i + 1) * w, rand(i + 2) * h, 20 + rand(i + 3) * 60, 2); } });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.86, 0.06), [new THREE.MeshStandardMaterial({ color: '#6b4220' }), new THREE.MeshStandardMaterial({ color: '#6b4220' }), new THREE.MeshStandardMaterial({ color: '#6b4220' }), new THREE.MeshStandardMaterial({ color: '#6b4220' }), new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.75 }), new THREE.MeshStandardMaterial({ color: '#6b4220' })]);
+    board.castShadow = true; sign.add(board);
+    [-0.85, 0.85].forEach((x) => { const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.4, 6), new THREE.MeshStandardMaterial({ color: '#c9a46a' })); rope.position.set(x, 1.62, 0); sign.add(rope); });
+    // velvet curtains (vertex-animated folds) and the pelmet
+    const velvet = () => new THREE.MeshPhysicalMaterial({ color: '#7a0b16', roughness: 0.75, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color('#ff3b4a'), side: THREE.DoubleSide, envMap: envTex, envMapIntensity: 0.8 });
+    [-1, 1].forEach((side) => {
+      const geo = new THREE.PlaneGeometry(1, OT - OB + 1.0, 60, 12); const m = new THREE.Mesh(geo, velvet()); m.castShadow = true; m.receiveShadow = true;
+      m.position.set(0, (OT + OB) / 2 + 0.45, 0.12); scene.add(m);
+      curtains.push({ m, side, base: Float32Array.from(geo.attributes.position.array) });
+    });
+    const pel = new THREE.Mesh(new THREE.BoxGeometry(OW + 0.6, 0.55, 0.2), velvet()); pel.position.set(0, OT + 0.2, 0.25); scene.add(pel);
+    const fringe = new THREE.Mesh(new THREE.BoxGeometry(OW + 0.6, 0.06, 0.22), gilt); fringe.position.set(0, OT - 0.08, 0.25); scene.add(fringe);
+    // follow spot with a visible beam
+    spot = new THREE.SpotLight('#fff1d6', 0, 30, 0.13, 0.18, 2.0); spot.position.set(0.6, 5.2, 7.5);
+    spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0005; scene.add(spot, spot.target);
+    beam = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 48, 8, true), new THREE.ShaderMaterial({
+      uniforms: { opacity: { value: 0 }, col: { value: new THREE.Color('#ffd9a0') } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vY = uv.y; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform float opacity; uniform vec3 col; varying vec3 vN; varying vec3 vV; varying float vY; void main(){ float f = pow(abs(dot(normalize(vN), normalize(vV))), 2.0); gl_FragColor = vec4(col * f * opacity * (0.35 + 0.65 * vY), 1.0); }' }));
+    scene.add(beam);
+    scene.add(new THREE.AmbientLight('#3a1a1a', 0.35));
+    
+    const wash = new THREE.SpotLight('#5a6cff', 9, 14, 0.6, 0.8, 1.2); wash.position.set(-3, 4, 3); wash.target.position.set(0, 0, -3); scene.add(wash, wash.target);
+    camera.fov = 30; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.5, 0.5, 0.9));
+    composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, ctx) {
+    const { camera } = ctx;
+    // curtains part and gather
+    const o = ease.inOut(seg(t, 0.35, 1.9));
+    curtains.forEach((c) => {
+      const pos = c.m.geometry.attributes.position, b = c.base;
+      const half = OW / 2 + 0.25, width = half * (1 - 0.72 * o), amp = 0.05 + 0.13 * o;
+      for (let i = 0; i < pos.count; i++) {
+        const u = b[i * 3] + 0.5, y = b[i * 3 + 1];                  // u: 0 at centre edge .. 1 at outer edge
+        const drape = 1 - 0.35 * o * Math.max(0, (y - 0.0) / 3);     // gather tighter toward the top
+        const x = c.side * (half - (1 - u) * width * (1 + 0.25 * o * (1 - drape)));
+        const z = Math.sin(u * 26 + c.side) * amp * (0.6 + 0.4 * u) + Math.sin(u * 9) * amp * 0.5;
+        pos.setXYZ(i, x, y, z);
+      }
+      pos.needsUpdate = true; c.m.geometry.computeVertexNormals();
+    });
+    // the follow spot sweeps in from stage left and settles on the sign
+    const s = ease.inOut(seg(t, 1.5, 2.9));
+    const tx = -1.9 + 1.9 * s, ty = -0.9 + 1.65 * s;
+    spot.target.position.set(tx + 0.03 * Math.sin(t * 3), ty, -0.9); spot.target.updateMatrixWorld();
+    spot.intensity = 165 * ease.out(seg(t, 1.2, 1.6));
+    const d = spot.position.distanceTo(spot.target.position), dir = spot.target.position.clone().sub(spot.position).normalize();
+    beam.scale.set(Math.tan(0.13) * d, d, Math.tan(0.13) * d); beam.position.copy(spot.position).addScaledVector(dir, d / 2);
+    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); beam.material.uniforms.opacity.value = 0.4 * ease.out(seg(t, 1.2, 1.6));
+    sign.rotation.z = 0.04 * Math.sin(t * 1.7) * (1 - 0.5 * s); sign.position.y = 0.75 + 0.02 * Math.sin(t * 2.3);
+    ctx.waves.position.x = 0.12 * Math.sin(t * 1.4);
+    ctx.footLight.intensity = 2.6 + 0.3 * Math.sin(t * 13) * rand(Math.floor(t * 20));
+    const k = ease.inOut(t / DUR);
+    camera.position.set(0.25 - 0.25 * k, 0.6 - 0.1 * k, 17.5 - 5.2 * k); camera.lookAt(0, 0.65 + 0.15 * k, 0);
+  },
+});
+</script></body></html>

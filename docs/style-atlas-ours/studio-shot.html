@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Studio Shot</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Studio Shot (our style): one product photographed like a catalogue hero. A glazed ivory bottle with a brass pump
+// turns on a black turntable over a deep teal paper sweep. A big softbox hangs at frame left and paints a long
+// window highlight down the glaze; a magenta gel kicks a rim from behind. The floor is gloss acrylic: a true mirror
+// reflection, tinted by the paper. Camera eases in low.
+import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const DUR = 4.6, TEAL = '#0d5e5a';
+let product, rimSpot, softbox, pool;
+
+function cycGeometry() {
+  // profile in (y, z): quarter-round from the floor line at z=-1 rising into a tall back wall
+  const R = 3.2, pts = [];
+  for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI / 2; pts.push([R - R * Math.cos(a), -1 - R * Math.sin(a)]); }
+  pts.push([R + 14, -1 - R]);
+  const geo = new THREE.BufferGeometry(), pos = [], idx = [], X = [-14, 14];
+  pts.forEach(([y, z]) => X.forEach((x) => pos.push(x, y, z)));
+  for (let i = 0; i < pts.length - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  return geo;
+}
+
+clip({
+  duration: DUR,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.05;
+    scene.background = new THREE.Color('#06302e');
+    const paper = new THREE.MeshStandardMaterial({ color: TEAL, roughness: 0.85, side: THREE.DoubleSide });
+    const cyc = new THREE.Mesh(cycGeometry(), paper); cyc.receiveShadow = true; scene.add(cyc);
+    // gloss acrylic floor: mirror under a translucent sheet of the same teal
+    const mirror = new Reflector(new THREE.PlaneGeometry(28, 12), { textureWidth: W / 2, textureHeight: H / 2, clipBias: 0.003, color: 0x9aa6a6 });
+    mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, -0.001, 5); scene.add(mirror);
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(28, 12), new THREE.MeshStandardMaterial({ color: TEAL, roughness: 0.6, transparent: true, opacity: 0.62 }));
+    sheet.rotation.x = -Math.PI / 2; sheet.position.set(0, 0.002, 5); sheet.receiveShadow = true; scene.add(sheet);
+    // studio environment for reflections: the softbox, the gel and the teal paper
+    const envScene = new THREE.Scene(); envScene.background = new THREE.Color('#0a3836');
+    const panel = (w, h, x, y, z, look, col) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(look); envScene.add(m); };
+    panel(2.2, 6.5, -4.2, 2.6, 2.4, new THREE.Vector3(0, 1, 0), '#ffffff'); envScene.children[envScene.children.length - 1].material.color.setScalar(7);
+    panel(0.8, 5, 3.6, 2, -3, new THREE.Vector3(0, 1, 0), '#ff2aa0'); envScene.children[envScene.children.length - 1].material.color.multiplyScalar(3);
+    panel(2, 2, 2.5, 4, 3.5, new THREE.Vector3(0, 1, 0), '#9fd8d2');
+    panel(6, 3, 0, 1.5, 9, new THREE.Vector3(0, 1, 0), '#ffd9a8'); envScene.children[envScene.children.length - 1].material.color.multiplyScalar(1.3);
+    panel(5, 5, 0, 7, 0.5, new THREE.Vector3(0, 0, 0), '#fff4e6'); envScene.children[envScene.children.length - 1].material.color.multiplyScalar(1.6);
+    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(envScene, 0.02).texture;
+    // the visible softbox at frame left
+    softbox = new THREE.Group();
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 4.2), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.4, 0.5), new THREE.MeshStandardMaterial({ color: '#111', roughness: 0.6 })); rim.position.z = -0.27;
+    softbox.add(rim, face); softbox.position.set(-3.6, 3.1, 1.9); softbox.lookAt(0, 1.2, 0); scene.add(softbox);
+    // product on a turntable
+    product = new THREE.Group(); scene.add(product);
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.1, 0.12, 64), new THREE.MeshPhysicalMaterial({ color: '#111214', roughness: 0.3, metalness: 0.6, clearcoat: 1 }));
+    deck.position.y = 0.06; deck.castShadow = deck.receiveShadow = true; product.add(deck);
+    const prof = [[0, 0], [0.5, 0], [0.55, 0.03], [0.56, 0.1], [0.56, 1.42]];
+    for (let i = 1; i <= 12; i++) { const a = (i / 12) * Math.PI / 2; prof.push([0.2 + 0.36 * Math.cos(a), 1.42 + 0.37 * Math.sin(a)]); }
+    prof.push([0.2, 1.9], [0, 1.9]);
+    const profV = prof.map(([r, y]) => new THREE.Vector2(r, y));
+    const glaze = new THREE.MeshPhysicalMaterial({ color: '#efe4d2', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, sheen: 0.2 });
+    const bottle = new THREE.Mesh(new THREE.LatheGeometry(profV, 72), glaze); bottle.position.y = 0.12; bottle.castShadow = bottle.receiveShadow = true; product.add(bottle);
+    // printed label band
+    const label = canvasTex(1024, 256, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.fillStyle = '#0b3f3c';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '400 92px Georgia, serif'; g.fillText('N°26', w * 0.25, h * 0.42);
+      g.font = '700 22px Arial, sans-serif'; g.fillText('M A D E   W I T H   C O D E', w * 0.25, h * 0.8);
+      g.fillRect(w * 0.25 - 120, h * 0.64, 240, 2);
+    });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.562, 0.562, 0.62, 72, 1, true), new THREE.MeshPhysicalMaterial({ map: label, transparent: true, roughness: 0.4, clearcoat: 1, depthWrite: false }));
+    band.position.y = 0.12 + 0.86; band.rotation.y = -Math.PI / 2; product.add(band);
+    const brass = new THREE.MeshStandardMaterial({ color: '#d8a656', metalness: 1, roughness: 0.18 });
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.3, 48), brass); collar.position.y = 0.12 + 2.03; collar.castShadow = true; product.add(collar);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 24), brass); stem.position.y = 0.12 + 2.28; product.add(stem);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.2), brass); head.position.set(0.12, 0.12 + 2.42, 0); head.castShadow = true; product.add(head);
+    const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 16), brass); noz.rotation.z = Math.PI / 2; noz.position.set(0.44, 0.12 + 2.42, 0); product.add(noz);
+    // lights: softbox key (soft shadow), gel rim, warm pool on the paper
+    const key = new THREE.DirectionalLight('#fff7ee', 2.4); key.position.set(-3.6, 4.2, 2.6); key.target.position.set(0, 1, 0);
+    key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 8; key.shadow.blurSamples = 16;
+    Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 14 }); key.shadow.bias = -0.0005;
+    scene.add(key, key.target);
+    rimSpot = new THREE.SpotLight('#ff2aa0', 60, 14, 0.5, 0.6, 1.5); rimSpot.position.set(3.2, 3.2, -2.4); rimSpot.target.position.set(0, 1.2, 0); scene.add(rimSpot, rimSpot.target);
+    pool = new THREE.SpotLight('#7ff0de', 50, 16, 0.42, 0.9, 1.4); pool.position.set(0, 6, 4); pool.target.position.set(0.4, 1.5, -4.2); scene.add(pool, pool.target);
+    scene.add(new THREE.HemisphereLight('#8fd6cf', '#0a2a28', 0.55));
+    camera.fov = 30; camera.updateProjectionMatrix();
+  },
+  frame(t, { camera }) {
+    const k = ease.inOut(t / DUR);
+    product.rotation.y = -1.35 + t * 0.5;                         // slow turntable
+    camera.position.set(1.2 - 1.6 * k, 0.55 + 0.25 * k, 10.2 - 1.4 * k); camera.lookAt(0, 0.82 + 0.12 * k, 0);
+    rimSpot.intensity = 20 + 55 * ease.out(seg(t, 0.2, 1.6));       // gel rim blooms on
+    pool.target.position.x = 1.6 - 2.4 * k;
+  },
+});
+</script></body></html>

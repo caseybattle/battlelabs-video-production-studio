@@ -1,0 +1,147 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Skyline Chart</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Skyline Chart (our style): a bar chart built as a model city at blue hour. Glass towers rise one by one from a
+// printed slate plinth to their sample values, their windows switching on floor by floor as they climb; the last
+// year is a vermilion tower with a lit crown. Year labels and a SAMPLE stamp are printed on the base. Low orbit.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const YEARS = [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+const VALS = [14, 19, 17, 26, 31, 29, 41, 58];            // sample numbers only
+const SP = 0.78, FW = 0.52, HMAX = 4.2, FLOOR = 0.12, PW = 7.0, PD = 2.3, PH = 0.46;
+let towers = [], camT;
+const xOf = (i) => (i - (YEARS.length - 1) / 2) * SP;
+
+function windowsTex(seed, lit, warm, base = '#000', off = '#0b0d12') {
+  const t = canvasTex(128, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < 16; r++) for (let c = 0; c < 4; c++) {
+      const on = rand(seed * 13 + r * 7 + c) < lit;
+      g.fillStyle = on ? (rand(seed + r * 3 + c * 5) > 0.2 ? warm : '#cfe6ff') : off;
+      g.fillRect(c * 32 + 6, r * 16 + 3, 20, 10);
+    }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+clip({
+  duration: 4.8,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.0;
+    // blue-hour sky: indigo overhead, violet, a thin ember band at the horizon
+    const sky = canvasTex(16, 512, (g, w, h) => {
+      const grd = g.createLinearGradient(0, 0, 0, h);
+      grd.addColorStop(0, '#0a1030'); grd.addColorStop(0.45, '#25285e'); grd.addColorStop(0.68, '#5b3f7c'); grd.addColorStop(0.8, '#9a5560'); grd.addColorStop(0.86, '#c97a4e'); grd.addColorStop(0.9, '#2a2236'); grd.addColorStop(1, '#0e0d16');
+      g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 24), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, fog: false }));
+    dome.rotation.y = 1.2; scene.add(dome);
+    scene.background = new THREE.Color('#0e0d16');
+    // environment from the same sky so the glass reflects dusk
+    const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene();
+    es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 24), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide })));
+    scene.environment = pm.fromScene(es, 0.02).texture;
+    // the table it sits on: dark lacquer
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: '#08080d', roughness: 1, metalness: 0 }));
+    table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
+    // printed plinth: slate with fine grid, year labels, title and a SAMPLE stamp
+    const top = canvasTex(2048, 672, (g, w, h) => {
+      g.fillStyle = '#1f2638'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(190,205,235,0.10)'; g.lineWidth = 2;
+      for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+      for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      const px = (x) => (x / PW + 0.5) * w, pz = (z) => (z / PD + 0.5) * h;
+      g.strokeStyle = '#e9edf5'; g.lineWidth = 5; g.beginPath(); g.moveTo(px(-3.25), pz(0.42)); g.lineTo(px(3.25), pz(0.42)); g.stroke();
+      g.fillStyle = '#e9edf5'; g.textAlign = 'center'; g.font = 'bold 54px "Arial Narrow", Arial, sans-serif';
+      YEARS.forEach((y, i) => { g.fillStyle = i === YEARS.length - 1 ? '#ff5a3c' : '#e9edf5'; g.fillText(String(y), px(xOf(i)), pz(0.72)); g.fillRect(px(xOf(i)) - 2, pz(0.42), 4, 18); });
+      g.textAlign = 'left'; g.fillStyle = '#e9edf5'; g.font = 'bold 46px "Arial Narrow", Arial, sans-serif'; g.fillText('THINGS SHIPPED PER YEAR', px(-3.3), pz(-0.88));
+      g.font = '32px "Arial Narrow", Arial, sans-serif'; g.fillStyle = 'rgba(233,237,245,0.7)'; g.fillText('MODEL SCALE  1 FLOOR = 1 UNIT', px(-3.3), pz(-0.7));
+      g.save(); g.translate(px(2.35), pz(-0.72)); g.rotate(-0.08); g.strokeStyle = '#ff5a3c'; g.lineWidth = 7; g.strokeRect(-150, -46, 300, 92);
+      g.fillStyle = '#ff5a3c'; g.font = '900 64px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SAMPLE', 0, 4); g.restore();
+    });
+    const front = canvasTex(2048, 136, (g, w, h) => {
+      g.fillStyle = '#171d2c'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#e9edf5'; g.fillRect(0, 8, w, 3);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 76px "Arial Narrow", Arial, sans-serif';
+      YEARS.forEach((y, i) => { g.fillStyle = i === YEARS.length - 1 ? '#ff5a3c' : '#e9edf5'; g.fillText(String(y), (xOf(i) / PW + 0.5) * w, h / 2 + 6); });
+      g.font = 'bold 30px "Arial Narrow", Arial, sans-serif'; g.fillStyle = '#ff5a3c'; g.save(); g.translate(40, h / 2 + 4); g.rotate(-Math.PI / 2); g.fillText('SAMPLE', 0, 0); g.restore();
+    });
+    const edge = new THREE.MeshStandardMaterial({ color: '#171d2c', roughness: 0.6 });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, PD), [edge, edge, new THREE.MeshStandardMaterial({ map: top, roughness: 1, envMapIntensity: 0.4 }), edge, new THREE.MeshStandardMaterial({ map: front, roughness: 0.6 }), edge]);
+    plinth.position.y = PH / 2; plinth.receiveShadow = plinth.castShadow = true; scene.add(plinth);
+    // towers
+    const vmax = Math.max(...VALS);
+    VALS.forEach((v, i) => {
+      const last = i === VALS.length - 1, h = v / vmax * HMAX;
+      const tex = last ? windowsTex(i + 3, 0.35, '#ffb27a', '#4a0f06', '#250603') : windowsTex(i + 3, 0.55 + rand(i) * 0.25, '#ffc46b');
+      const mat = new THREE.MeshStandardMaterial({ color: last ? '#e2412a' : '#2b3550', metalness: last ? 0.15 : 0.7, roughness: last ? 0.35 : 0.18,
+        emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0, envMapIntensity: last ? 0.6 : 1.3 });
+      const capMat = new THREE.MeshStandardMaterial({ color: last ? '#ff5a3c' : '#3a4562', metalness: 0.5, roughness: 0.3, emissive: last ? '#ff3a1a' : '#000000', emissiveIntensity: 0 });
+      const g = new THREE.Group(); g.position.set(xOf(i), PH, 0); scene.add(g);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(FW, 1, FW), [mat, mat, capMat, capMat, mat, mat]); body.castShadow = body.receiveShadow = true; g.add(body);
+      // crown: setback block and a mast
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(FW * 0.62, 0.22, FW * 0.62), capMat); crown.castShadow = true; g.add(crown);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, last ? 0.6 : 0.25, 6), capMat); g.add(mast);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(last ? 0.045 : 0.025, 10, 8), new THREE.MeshBasicMaterial({ color: last ? new THREE.Color(4, 0.8, 0.4) : new THREE.Color(2.5, 0.3, 0.2) })); g.add(tip);
+      // value label above the tower
+      const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.31), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, map: canvasTex(256, 128, (c, w, hh) => {
+        c.fillStyle = last ? '#ff5a3c' : '#e9edf5'; c.font = '900 92px Arial Black, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(v), w / 2, hh / 2 + 4);
+      }) }));
+      scene.add(lab);
+      towers.push({ g, body, crown, mast, tip, mat, capMat, tex, h, lab, t0: 0.25 + i * 0.3, last });
+    });
+    // chart title card floating over the small end of the chart, marked as sample data
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.82), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0, map: canvasTex(640, 240, (g, w, h) => {
+      g.fillStyle = 'rgba(14,16,30,0.72)'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#e9edf5'; g.font = 'bold 50px "Arial Narrow", Arial, sans-serif'; g.textBaseline = 'middle'; g.fillText('THINGS SHIPPED / YEAR', 26, 64);
+      g.strokeStyle = '#ff5a3c'; g.lineWidth = 6; g.strokeRect(26, 118, 330, 92);
+      g.fillStyle = '#ff5a3c'; g.font = '900 60px Arial Black, Arial, sans-serif'; g.fillText('SAMPLE', 44, 166);
+      g.fillStyle = 'rgba(233,237,245,0.75)'; g.font = '28px "Arial Narrow", Arial, sans-serif'; g.fillText('not real figures', 380, 166);
+    }) }));
+    card.position.set(-0.85, 4.6, 0); card.scale.setScalar(0.85); scene.add(card); ctx.card = card;
+    // low ember key from behind-left, cool sky fill, a warm street-level glow
+    const key = new THREE.DirectionalLight('#ff9a5c', 0.8); key.position.set(-8, 3.2, -6); key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); key.shadow.bias = -0.0005; scene.add(key);
+    const fill = new THREE.DirectionalLight('#7f8cff', 0.9); fill.position.set(6, 6, 6); scene.add(fill);
+    scene.add(new THREE.HemisphereLight('#5560a8', '#120e14', 0.8));
+    camera.fov = 40; camera.updateProjectionMatrix();
+    camT = camera;
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.6, 0.45, 0.82));
+    composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, ctx) {
+    const { camera } = ctx;
+    ctx.card.quaternion.copy(camera.quaternion); ctx.card.material.opacity = ease.out(seg(t, 0.3, 0.9));
+    towers.forEach((tw) => {
+      const u = seg(t, tw.t0, tw.t0 + 0.9);
+      const grow = u <= 0 ? 0 : 1 - Math.pow(1 - u, 3) + Math.sin(u * Math.PI) * 0.04;   // ease out, a touch of overshoot
+      const h = Math.max(0.02, tw.h * grow);
+      tw.body.scale.y = h; tw.body.position.y = h / 2;
+      tw.tex.repeat.set(1, h / (16 * FLOOR)); tw.tex.offset.y = 0;
+      tw.crown.position.y = h + 0.11; tw.mast.position.y = h + 0.22 + tw.mast.geometry.parameters.height / 2; tw.tip.position.y = h + 0.22 + tw.mast.geometry.parameters.height;
+      tw.crown.visible = tw.mast.visible = tw.tip.visible = u > 0.05;
+      tw.body.visible = u > 0;
+      tw.mat.emissiveIntensity = (tw.last ? 0.9 : 1.6) * ease.out(seg(t, tw.t0 + 0.15, tw.t0 + 0.9)) * ease.inOut(seg(h, 0.25, 0.9));
+      tw.capMat.emissiveIntensity = tw.last ? 1.2 * seg(t, tw.t0 + 0.7, tw.t0 + 1.1) : 0;
+      tw.tip.visible = tw.tip.visible && (tw.last || Math.floor(t * 2 + tw.t0 * 3) % 2 === 0);
+      tw.lab.position.set(tw.g.position.x, 0.32 + h + (tw.last ? 1.05 : 0.6), 0);
+      tw.lab.quaternion.copy(camera.quaternion);
+      tw.lab.material.opacity = seg(t, tw.t0 + 0.75, tw.t0 + 1.0);
+    });
+    // low orbit from front-right along the row, rising slightly
+    const k = ease.inOut(t / 4.8), a = 1.05 - 0.2 * k, R = 11 - 1.0 * k;
+    camera.position.set(Math.sin(a) * R + 0.4, 1.8 + 1.0 * k, Math.cos(a) * R);
+    camera.lookAt(1.2 - 0.3 * k, 2.95, 0);
+  },
+});
+</script></body></html>

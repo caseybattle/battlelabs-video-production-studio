@@ -1,0 +1,105 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Puff</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Puff (our style): glossy inflatable vinyl letters in candy colours, floating in a bright high-key studio. Each
+// letter starts flat and puffs up with an overshoot, then bobs. Welded seams run round every form, a little valve
+// sits on one letter, and a beach ball, swim ring and puffy star drift alongside. Soft drop shadows on the sweep.
+import * as THREE from 'three';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clip, loadFont, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const CANDY = ['#ff4f9a', '#ffd23f', '#3ddc97', '#4d8dff', '#ff7a2f', '#a66bff', '#ff4f9a'];
+let letters = [], props = [];
+const backOut = (x) => { if (x <= 0) return 0; if (x >= 1) return 1; const c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+// glossy vinyl with a welded seam where the front and back halves meet (local z = zMid)
+function vinyl(col, zMid) {
+  const m = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.1, sheen: 0.3, sheenColor: new THREE.Color('#ffffff') });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.zMid = { value: zMid };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLocal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLocal; uniform float zMid;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat seam = 1.0 - smoothstep(0.006, 0.016, abs(vLocal.z - zMid));\ndiffuseColor.rgb *= 1.0 - 0.38 * seam;');
+  };
+  return m;
+}
+
+clip({
+  duration: 4.6,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 0.95;
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture;
+    // high-key sweep: bright sky-blue paper curving away behind
+    const sweepTex = canvasTex(64, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#7cc4ff'); gr.addColorStop(0.55, '#b9e0ff'); gr.addColorStop(1, '#e8f5ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const sweep = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshLambertMaterial({ map: sweepTex, emissiveMap: sweepTex, emissive: '#ffffff', emissiveIntensity: 0.55 }));
+    sweep.position.z = -3.2; sweep.receiveShadow = true; scene.add(sweep);
+    scene.background = new THREE.Color('#bfe3ff');
+    const font = await loadFont('helvetiker_bold');
+    const SZ = 1.05, DEP = 0.06, BT = 0.32, BS = 0.2, BO = -0.085;
+    const zMid = DEP / 2;
+    const lines = [['BIG', 0.92], ['IDEA', -0.62]];
+    let ci = 0;
+    lines.forEach(([word, y], li) => {
+      const geos = [...word].map((ch) => { let g = new TextGeometry(ch, { font, size: SZ, height: DEP, curveSegments: 14, bevelEnabled: true, bevelThickness: BT, bevelSize: BS, bevelOffset: BO, bevelSegments: 10 });
+        g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g, 1e-4); g.computeVertexNormals(); g.computeBoundingBox(); return g; });
+      const ws = geos.map((g) => g.boundingBox.max.x - g.boundingBox.min.x), gap = 0.06;
+      let x = -(ws.reduce((a, b) => a + b, 0) + gap * (word.length - 1)) / 2;
+      geos.forEach((g, i) => {
+        const bb = g.boundingBox; g.translate(-bb.min.x - ws[i] / 2, -(bb.max.y + bb.min.y) / 2, 0);
+        const m = new THREE.Mesh(g, vinyl(CANDY[ci % CANDY.length], zMid)); m.castShadow = true;
+        const grp = new THREE.Group(); grp.position.set(x + ws[i] / 2, y, 0); grp.add(m); scene.add(grp);
+        letters.push({ grp, m, t0: 0.15 + ci * 0.27, seed: ci }); x += ws[i] + gap; ci++;
+      });
+    });
+    // a valve on the "I" of IDEA
+    const valveMat = new THREE.MeshPhysicalMaterial({ color: '#f4f4f8', roughness: 0.3, clearcoat: 1 });
+    const iL = letters[3];
+    const valve = new THREE.Group(); valve.position.set(0, 0.22, DEP + BT + 0.005);
+    const v1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.07, 24), valveMat); v1.rotation.x = Math.PI / 2;
+    const v2 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.07, 16), valveMat); v2.rotation.x = Math.PI / 2; v2.position.z = 0.05;
+    valve.add(v1, v2); iL.m.add(valve);
+    // props: beach ball, swim ring, puffy star
+    const ballTex = canvasTex(512, 256, (g, w, h) => { const cs = ['#ff4f9a', '#ffffff', '#ffd23f', '#ffffff', '#3ddc97', '#ffffff', '#4d8dff', '#ffffff']; cs.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * w / 8, 0, w / 8 + 1, h); }); g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 14, w, 14); });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.55, 48, 32), new THREE.MeshPhysicalMaterial({ map: ballTex, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 }));
+    ball.castShadow = true; scene.add(ball); props.push({ o: ball, base: new THREE.Vector3(0.95, 2.35, -0.6), spin: 0.9 });
+    const ringTex = canvasTex(512, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ff7a2f'; g.fillRect(i * w / 8, 0, w / 8 + 1, h); } });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.17, 32, 64), new THREE.MeshPhysicalMaterial({ map: ringTex, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 }));
+    ring.castShadow = true; scene.add(ring); props.push({ o: ring, base: new THREE.Vector3(-1.0, -2.15, -0.4), spin: 0.6 });
+    const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.2 : 0.42; i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const starG = new THREE.ExtrudeGeometry(st, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.1, bevelSegments: 8, curveSegments: 4 }); starG.center();
+    const star = new THREE.Mesh(starG, vinyl('#a66bff', 0.0)); star.castShadow = true; scene.add(star); props.push({ o: star, base: new THREE.Vector3(1.05, -2.05, 0.2), spin: 0.8 });
+    // studio light: big soft key up-left, rim from right
+    const key = new THREE.DirectionalLight('#ffffff', 2.4); key.position.set(-3, 4, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -5, right: 5, top: 6, bottom: -6, near: 1, far: 20 }); key.shadow.radius = 10; key.shadow.blurSamples = 16; key.shadow.bias = -0.0005; scene.add(key);
+    const rim = new THREE.DirectionalLight('#ffe8f4', 1.2); rim.position.set(5, 1, -2); scene.add(rim);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#bcdcff', 0.6));
+    renderer.shadowMap.type = THREE.VSMShadowMap;
+    camera.fov = 34; camera.updateProjectionMatrix();
+  },
+  frame(t, { camera }) {
+    const k = ease.inOut(t / 4.6);
+    const ang = -0.22 + 0.36 * k;
+    camera.position.set(Math.sin(ang) * 13.4, 0.4 - 0.5 * k, Math.cos(ang) * 13.4 - 0.9 * k);
+    camera.lookAt(0, 0.05, 0);
+    letters.forEach(({ grp, m, t0, seed }) => {
+      const u = seg(t, t0, t0 + 0.55), inf = backOut(u);
+      // flat and slightly crumpled -> fully puffed
+      m.scale.set(0.9 + 0.1 * inf, 0.9 + 0.1 * inf, Math.max(0.06, inf));
+      m.rotation.z = (1 - ease.out(u)) * (rand(seed) - 0.5) * 0.5;
+      const live = Math.max(0, t - t0 - 0.4);
+      grp.position.z = Math.sin(live * 2.4 + seed) * 0.08;
+      grp.rotation.y = Math.sin(t * 1.3 + seed * 1.7) * 0.12 * Math.min(1, live);
+      grp.rotation.x = Math.sin(t * 1.1 + seed) * 0.06 * Math.min(1, live);
+      grp.userData.y0 ??= grp.position.y; grp.position.y = grp.userData.y0 + Math.sin(live * 2.0 + seed * 0.9) * 0.05;
+    });
+    props.forEach(({ o, base, spin }, i) => {
+      o.position.set(base.x + Math.sin(t * 0.9 + i) * 0.08, base.y + Math.sin(t * 1.6 + i * 2) * 0.12, base.z);
+      o.rotation.set(0.4 + Math.sin(t * 0.7 + i) * 0.2, t * spin + i, Math.sin(t + i) * 0.2);
+    });
+  },
+});
+</script></body></html>

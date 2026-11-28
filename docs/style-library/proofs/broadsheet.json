@@ -1,0 +1,290 @@
+{
+ "name": "Broadsheet proof: AI news page",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "duration": 1.0,
+ "background": {
+  "type": "solid",
+  "color": "#e3d3b8"
+ },
+ "world": {
+  "env": "studio",
+  "envIntensity": 0.1,
+  "exposure": 1.0,
+  "floor": false,
+  "shadowSoftness": 0.6,
+  "softShadows": true,
+  "fog": false,
+  "sky": false,
+  "unrealOutput": "plate",
+  "toneMapping": "aces"
+ },
+ "grade": {
+  "contrast": 1.03,
+  "saturation": 1.2,
+  "temperature": 0.03,
+  "vignette": 0.08,
+  "grain": 0.02,
+  "bloom": 0,
+  "sharpen": 0.2
+ },
+ "layers": [
+  {
+   "id": "caption",
+   "type": "text",
+   "props": {
+    "text": "The line that matters",
+    "font": "Inter",
+    "weight": "800",
+    "size": 52,
+    "color": "#ffffff",
+    "bg": "#e74c3c",
+    "bgOpacity": 1,
+    "bgPad": 22,
+    "bgRadius": 10,
+    "x": 0.5,
+    "y": 0.17,
+    "maxWidth": 0.84,
+    "align": "center",
+    "lineHeight": 1.0,
+    "reveal": "none",
+    "exit": "none",
+    "shadow": 0,
+    "glow": 0
+   }
+  },
+  {
+   "id": "pencil",
+   "type": "shape",
+   "props": {
+    "kind": "ring",
+    "color": "#e74c3c",
+    "stroke": "",
+    "x": 0.1742,
+    "y": 0.654,
+    "w": 0.0741,
+    "h": 0.1821,
+    "strokeWidth": 5,
+    "rotation": 9.65,
+    "progress": 1,
+    "opacity": 0.92,
+    "reveal": "none",
+    "exit": "none",
+    "blend": "multiply"
+   }
+  },
+  {
+   "id": "page",
+   "type": "group",
+   "props": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rotation": [
+     -90.0,
+     0.0,
+     -6.0
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "page_top",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     1.049,
+     0.0498
+    ],
+    "scale": [
+     3.0,
+     2.1,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.93,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     -2.5,
+     0,
+     0
+    ],
+    "parent": "page",
+    "texture": "tex/broadsheet_top.png"
+   }
+  },
+  {
+   "id": "page_bottom",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     -1.049,
+     0.0498
+    ],
+    "scale": [
+     3.0,
+     2.1,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.93,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     2.5,
+     0,
+     0
+    ],
+    "parent": "page",
+    "texture": "tex/broadsheet_bottom.png"
+   }
+  },
+  {
+   "id": "section_b",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.32,
+     -0.18,
+     -0.004
+    ],
+    "scale": [
+     3.0,
+     4.2,
+     0.004
+    ],
+    "color": "#e6dfd0",
+    "metalness": 0.0,
+    "roughness": 0.95,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     3.5
+    ],
+    "parent": "page"
+   }
+  },
+  {
+   "id": "table",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     -0.01,
+     0
+    ],
+    "scale": [
+     60,
+     60,
+     1
+    ],
+    "color": "#e3d3b8",
+    "metalness": 0.0,
+    "roughness": 0.92,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     -90,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "key",
+   "type": "light",
+   "props": {
+    "kind": "directional",
+    "intensity": 3.3,
+    "color": "#fff6e8",
+    "position": [
+     -4.5,
+     6.5,
+     -2.45
+    ],
+    "target": [
+     0.0,
+     0.0,
+     -0.45
+    ],
+    "castShadow": true
+   }
+  },
+  {
+   "id": "fill",
+   "type": "light",
+   "props": {
+    "kind": "hemisphere",
+    "intensity": 0.16,
+    "color": "#fbf3e6",
+    "groundColor": "#d9c9ae",
+    "castShadow": false
+   }
+  },
+  {
+   "id": "camera",
+   "type": "camera",
+   "props": {
+    "position": [
+     0.5,
+     12.4,
+     6.0
+    ],
+    "target": [
+     0.0,
+     0.0,
+     -0.45
+    ],
+    "fov": 24,
+    "dof": false
+   }
+  }
+ ]
+}

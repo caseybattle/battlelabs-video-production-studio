@@ -1,0 +1,101 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Tube Light</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Tube Light (our style): words bent from glowing glass tube, fixed to a painted brick wall at night.
+// Letters strike on one by one with a stutter; a cold second line hums in below. Dark ground on purpose.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, loadFont, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const HOT = new THREE.Color('#ff2457'), COLD = new THREE.Color('#38e0ff'), WARM = new THREE.Color('#ffb347');
+let letters = [], wallMat, glowLights = [];
+
+function tubesFor(font, text, size, z, color) {
+  const out = [];
+  font.generateShapes(text, size).forEach((shape, i) => {
+    const group = new THREE.Group();
+    const loops = [shape.getPoints(10), ...shape.holes.map((h) => h.getPoints(10))];
+    loops.forEach((pts) => {
+      const p3 = [];
+      pts.forEach((p) => { const v = new THREE.Vector3(p.x, p.y, 0); if (!p3.length || v.distanceTo(p3[p3.length - 1]) > 1e-3) p3.push(v); });
+      if (p3[0].distanceTo(p3[p3.length - 1]) < 1e-3) p3.pop();
+      const curve = new THREE.CurvePath();
+      p3.forEach((v, j) => curve.add(new THREE.LineCurve3(v, p3[(j + 1) % p3.length])));
+      const geo = new THREE.TubeGeometry(curve, Math.max(80, p3.length * 6), size * 0.035, 10, true);
+      const mat = new THREE.MeshStandardMaterial({ color: color.clone().multiplyScalar(0.25), emissive: color, emissiveIntensity: 0, roughness: 0.25 });
+      group.add(new THREE.Mesh(geo, mat));
+    });
+    out.push(group);
+  });
+  // centre the word
+  const box = new THREE.Box3(); out.forEach((g) => box.expandByObject(g));
+  const cx = (box.min.x + box.max.x) / 2;
+  out.forEach((g) => { g.position.x -= cx; g.position.z = z; });
+  return out;
+}
+
+clip({
+  duration: 4,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.1;
+    scene.background = new THREE.Color('#07060a');
+    const font = await loadFont('helvetiker_bold');
+    // brick wall, painted dark plum
+    const bricks = canvasTex(1024, 1024, (g, w, h) => {
+      g.fillStyle = '#1b1418'; g.fillRect(0, 0, w, h);
+      const bh = 64, bw = 160;
+      for (let r = 0; r < h / bh; r++) for (let c = -1; c < w / bw + 1; c++) {
+        const x = c * bw + (r % 2) * bw / 2, y = r * bh, v = 40 + rand(r * 31 + c) * 22;
+        g.fillStyle = `rgb(${v + 18},${v - 6},${v + 2})`; g.fillRect(x + 5, y + 5, bw - 10, bh - 10);
+      }
+    }, { repeat: [3, 5] });
+    wallMat = new THREE.MeshStandardMaterial({ map: bricks, roughness: 0.92 });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(12, 20), wallMat); wall.receiveShadow = true; scene.add(wall);
+    // words
+    const top = tubesFor(font, 'SHIP', 0.72, 0.22, HOT);  top.forEach((g) => { g.position.y += 0.55; });
+    const mid = tubesFor(font, 'IT', 0.72, 0.22, HOT);    mid.forEach((g) => { g.position.y -= 0.45; });
+    const low = tubesFor(font, 'tonight', 0.4, 0.22, COLD); low.forEach((g) => { g.position.y -= 1.35; });
+    [...top, ...mid].forEach((g, i) => letters.push({ g, t0: 0.35 + i * 0.32, col: HOT }));
+    low.forEach((g, i) => letters.push({ g, t0: 2.2 + i * 0.07, col: COLD }));
+    letters.forEach((l) => scene.add(l.g));
+    // standoffs and a cable
+    const steel = new THREE.MeshStandardMaterial({ color: '#8a8f98', metalness: 0.9, roughness: 0.35 });
+    [[-1.5, 1.35], [1.5, 1.35], [-1.1, -1.75], [1.1, -1.75]].forEach(([x, y]) => {
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 12), steel); s.rotation.x = Math.PI / 2; s.position.set(x, y, 0.11); scene.add(s);
+    });
+    // coloured light the tubes throw on the wall
+    [[0, 0.3, HOT], [0, -1.35, COLD]].forEach(([x, y, c]) => {
+      const L = new THREE.PointLight(c, 0, 6, 1.6); L.position.set(x, y, 0.9); scene.add(L); glowLights.push(L);
+    });
+    scene.add(new THREE.AmbientLight('#2a2440', 0.35));
+    camera.fov = 38; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.85, 0.35, 0.55));
+    composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, { camera }) {
+    // slow push and drift
+    const k = t / 4;
+    camera.position.set(-0.3 + 0.45 * k, 0.1 + 0.1 * k, 7.6 - 0.9 * ease.inOut(k));
+    camera.lookAt(0.05, -0.05, 0);
+    let hot = 0, cold = 0;
+    letters.forEach((l, i) => {
+      const s = t - l.t0;
+      let on = 0;
+      if (s > 0) on = s < 0.22 ? (rand(i * 17 + Math.floor(s * 40)) > 0.45 ? 1 : 0.08) : 1;
+      // a tiny persistent hum flicker on the cold line
+      if (l.col === COLD && s > 0.3) on *= 0.93 + 0.07 * rand(Math.floor(t * 30) + i);
+      l.g.children.forEach((m) => { m.material.emissiveIntensity = on * 1.6; });
+      if (l.col === HOT) hot += on; else cold += on;
+    });
+    glowLights[0].intensity = hot / 6 * 2.2; glowLights[1].intensity = cold / 7 * 1.2;
+  },
+});
+</script></body></html>

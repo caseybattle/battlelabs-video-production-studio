@@ -1,0 +1,125 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Exploded Parts</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Exploded Parts (our style): a technical-manual plate. A click pen hangs on a long lens over a cool pale grey
+// sweep, drawn with fine ink edges. It slides apart along its own axis into seven parts, numbered callouts with
+// hairline leaders and a title block draw on like a drafting sheet, then everything snaps back together.
+// Flat, high-key, almost orthographic; one international-orange part.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { clip, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const DUR = 4.8, INK = '#1c2631';
+let pen, parts = [], hud, hudCtx, hudTex, hudScene, hudCam;
+
+function edges(mesh, col = '#26313d') {
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 25), new THREE.LineBasicMaterial({ color: col }));
+  mesh.add(l); return mesh;
+}
+
+clip({
+  duration: DUR,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.0;
+    const bc = document.createElement('canvas'); bc.width = 360; bc.height = 640; const bg = bc.getContext('2d');
+    const rg = bg.createRadialGradient(180, 280, 30, 180, 320, 420); rg.addColorStop(0, '#f1f5f8'); rg.addColorStop(1, '#c9d3db');
+    bg.fillStyle = rg; bg.fillRect(0, 0, 360, 640);
+    const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; scene.background = bt;
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+    pen = new THREE.Group(); scene.add(pen);
+    const steel = new THREE.MeshStandardMaterial({ color: '#c9ced4', metalness: 1, roughness: 0.32 });
+    const orange = new THREE.MeshPhysicalMaterial({ color: '#f2541b', roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3 });
+    const rubber = new THREE.MeshStandardMaterial({ color: '#2b3038', roughness: 0.85 });
+    const white = new THREE.MeshStandardMaterial({ color: '#f4f6f8', roughness: 0.5 });
+    const R = 0.36;
+    // each part: build(), assembled centre y, exploded centre y, exploded x, label
+    const defs = [
+      ['PLUNGER', () => { const g = new THREE.Group(); g.add(edges(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.6, 0.55, 40), steel))); const d = edges(new THREE.Mesh(new THREE.SphereGeometry(R * 0.55, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), steel)); d.position.y = 0.27; g.add(d); return g; }, 2.55, 6.3, 0],
+      ['BARREL', () => { const g = new THREE.Group(); g.add(edges(new THREE.Mesh(new THREE.CylinderGeometry(R, R, 3.0, 48), orange))); const top = edges(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.8, R, 0.18, 48), orange)); top.position.y = 1.59; g.add(top); return g; }, 0.77, 3.95, 0],
+      ['CLIP', () => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.22, 0); s.lineTo(0.22, 1.25); s.quadraticCurveTo(0.11, 1.42, 0, 1.25); s.closePath();
+        const geo = new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false }); geo.translate(-0.11, -0.6, -0.03); const m = edges(new THREE.Mesh(geo, steel)); m.rotation.y = Math.PI / 2; return m; }, 1.65, 4.3, 1.15],
+      ['SPRING', () => { const pts = []; for (let i = 0; i <= 260; i++) { const u = i / 260, a = u * Math.PI * 2 * 9; pts.push(new THREE.Vector3(Math.cos(a) * R * 0.42, u * 0.8 - 0.4, Math.sin(a) * R * 0.42)); }
+        return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.022, 6, false), steel); }, 1.2, 1.65, 0],
+      ['REFILL', () => { const g = new THREE.Group(); g.add(edges(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.26, R * 0.26, 3.4, 24), white)));
+        const ink = edges(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.27, R * 0.27, 1.3, 24), new THREE.MeshStandardMaterial({ color: '#2c4ad8', roughness: 0.3, transparent: true, opacity: 0.85 }))); ink.position.y = -0.7; g.add(ink);
+        const pt = edges(new THREE.Mesh(new THREE.ConeGeometry(R * 0.26, 0.3, 24), steel)); pt.rotation.x = Math.PI; pt.position.y = -1.85; g.add(pt); return g; }, -0.9, -0.95, 0],
+      ['GRIP', () => { const g = new THREE.Group(); g.add(edges(new THREE.Mesh(new THREE.CylinderGeometry(R * 1.02, R * 0.9, 1.6, 48), rubber)));
+        for (let i = 0; i < 7; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(R * 0.98, 0.035, 8, 40), rubber); r.rotation.x = Math.PI / 2; r.position.y = -0.6 + i * 0.2; g.add(r); } return g; }, -1.65, -4.25, 0],
+      ['TIP', () => { const g = new THREE.Group(); const c = edges(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.88, R * 0.3, 0.62, 48), steel)); g.add(c);
+        const ring = edges(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.9, R * 0.9, 0.1, 48), steel)); ring.position.y = 0.36; g.add(ring); return g; }, -2.76, -5.95, 0],
+    ];
+    defs.forEach(([label, build, ya, yb, xb], i) => {
+      const obj = build(); obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      pen.add(obj); parts.push({ obj, label, ya, yb, xb, num: i + 1 });
+    });
+    const key = new THREE.DirectionalLight('#ffffff', 1.4); key.position.set(-4, 6, 8); scene.add(key);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#b9c4cc', 0.6));
+    camera.fov = 14; camera.near = 1; camera.far = 300; camera.updateProjectionMatrix();
+    // HUD layer: drafting sheet frame, title block and callouts, drawn in WebGL over the render
+    hud = document.createElement('canvas'); hud.width = W; hud.height = H; hudCtx = hud.getContext('2d');
+    hudTex = new THREE.CanvasTexture(hud); hudTex.colorSpace = THREE.SRGBColorSpace; hudTex.generateMipmaps = false; hudTex.minFilter = THREE.LinearFilter;
+    hudScene = new THREE.Scene(); hudCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    hudScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: hudTex, transparent: true, toneMapped: false, depthTest: false })));
+    ctx.composer = { render: () => { renderer.autoClear = true; renderer.render(scene, camera); renderer.autoClear = false; renderer.render(hudScene, hudCam); renderer.autoClear = true; } };
+  },
+  frame(t, { camera }) {
+    const out = ease.inOut(seg(t, 0.45, 1.75)), back = ease.inOut(seg(t, 3.55, 4.45)), e = out * (1 - back);
+    parts.forEach((p, i) => {
+      // overshoot a little on the way out so the parts feel sprung
+      const k = e + Math.sin(Math.PI * seg(t, 1.2, 1.9)) * 0.04 * (1 - back);
+      p.obj.position.set(p.xb * k, p.ya + (p.yb * 0.92 - p.ya) * k, 0);
+      if (p.label === 'CLIP') p.obj.position.x = R0(e) + p.xb * k;
+    });
+    pen.rotation.set(0.12, -0.5 + t * 0.35, -0.32 + 0.06 * ease.inOut(t / DUR));
+    const k = ease.inOut(t / DUR);
+    camera.position.set(6 - 5 * k, 3.5 - 1.0 * k, 64); camera.lookAt(0, 0.1, 0);
+    drawHud(t, camera, e);
+  },
+});
+
+function R0(e) { return 0.36 + 0.04 * (1 - e); }
+
+function drawHud(t, camera, e) {
+  const g = hudCtx; g.clearRect(0, 0, W, H);
+  g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = 1.2;
+  // sheet border and title block (draws on in the first second)
+  const b = ease.out(seg(t, 0.0, 0.8));
+  g.globalAlpha = 0.85; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(24, 24); g.lineTo(24 + (W - 48) * b, 24); g.stroke();
+  g.beginPath(); g.moveTo(W - 24, H - 24); g.lineTo(W - 24 - (W - 48) * b, H - 24); g.stroke();
+  g.beginPath(); g.moveTo(24, H - 24); g.lineTo(24, H - 24 - (H - 48) * b); g.stroke();
+  g.beginPath(); g.moveTo(W - 24, 24); g.lineTo(W - 24, 24 + (H - 48) * b); g.stroke();
+  g.globalAlpha = 0.85 * b;
+  g.strokeRect(24, H - 128, 400, 104); g.beginPath(); g.moveTo(24, H - 86); g.lineTo(424, H - 86); g.moveTo(262, H - 86); g.lineTo(262, H - 24); g.stroke();
+  g.font = '700 22px Consolas, "Courier New", monospace'; g.textAlign = 'left'; g.fillText('FIG. 30  EXPLODED VIEW', 38, H - 100);
+  g.font = '400 16px Consolas, "Courier New", monospace'; g.fillText('CLICK PEN, 7 PARTS', 38, H - 58); g.fillText('SCALE 2:1', 276, H - 58);
+  g.fillText('BATTLE LABS / DWG 014', 38, H - 36); g.fillText('SHEET 1 OF 1', 276, H - 36);
+  g.globalAlpha = 1;
+  // callouts
+  const show = ease.out(seg(e, 0.55, 1.0));
+  if (show <= 0.001) { hudTex.needsUpdate = true; return; }
+  const v = new THREE.Vector3(); camera.updateMatrixWorld(); pen.updateMatrixWorld(true);
+  parts.forEach((p, i) => {
+    const local = ease.out(seg(show * 1.6 - i * 0.08, 0, 1)); if (local <= 0) return;
+    p.obj.getWorldPosition(v); v.project(camera);
+    const px = (v.x * 0.5 + 0.5) * W, py = (-v.y * 0.5 + 0.5) * H;
+    const right = i % 2 === 0, lx = right ? W - 190 : 190, ly = p.label === 'CLIP' ? py - 100 : py - 10;
+    const sx = px + (p.label === 'CLIP' ? 6 : right ? 26 : -26);
+    g.globalAlpha = local;
+    g.beginPath(); g.arc(sx, py, 3, 0, Math.PI * 2); g.fill();
+    const mx = sx + (lx - sx) * 0.55 * local, my = py + (ly - py) * local;
+    g.beginPath(); g.moveTo(sx, py); g.lineTo(mx, my); g.lineTo(sx + (lx - sx) * local, my); g.stroke();
+    if (local > 0.6) {
+      const cx = lx + (right ? 18 : -18);
+      g.beginPath(); g.arc(cx, ly, 15, 0, Math.PI * 2); g.lineWidth = 1.5; g.stroke(); g.lineWidth = 1.2;
+      g.font = '700 16px Consolas, "Courier New", monospace'; g.textAlign = 'center'; g.fillText(String(p.num), cx, ly + 6);
+      g.font = '700 17px Consolas, "Courier New", monospace'; g.textAlign = right ? 'left' : 'right';
+      g.fillText(p.label, cx + (right ? 24 : -24), ly + 6);
+      if (p.label === 'BARREL') { g.font = '400 13px Consolas, monospace'; g.fillText('ANODISED, ORANGE', cx + (right ? 24 : -24), ly + 24); }
+    }
+  });
+  g.globalAlpha = 1; hudTex.needsUpdate = true;
+}
+</script></body></html>

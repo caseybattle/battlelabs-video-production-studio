@@ -1,0 +1,103 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Cubeworks</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Cubeworks (our style): everything is built from one tiny bevelled cube. On a clean display base the word BUILD
+// assembles cube by cube, each one dropping in and settling, while a seed in a voxel pot sprouts: the stem stacks
+// upward, leaves pop out at the nodes and a flower opens on top. Bright toy palette, soft studio shadows.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { clip, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const S = 0.22;           // cube pitch
+let inst, cubes = [], dummy = new THREE.Object3D();
+const FONT3 = { B: ['110', '101', '110', '101', '110'], U: ['101', '101', '101', '101', '111'], I: ['111', '010', '010', '010', '111'], L: ['100', '100', '100', '100', '111'], D: ['110', '101', '101', '101', '110'] };
+const back = (x, c = 1.9) => 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2);
+
+function add(ix, iy, iz, color, t0, kind = 'drop') { cubes.push({ p: new THREE.Vector3(ix * S, iy * S + S / 2, iz * S), c: new THREE.Color(color), t0, kind }); }
+
+clip({
+  duration: 4.8,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMapping = THREE.NoToneMapping;
+    const bg = new THREE.Color('#d6f1ea'); scene.background = bg; scene.fog = new THREE.Fog(bg, 16, 30);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ color: '#2a6a5a', opacity: 0.22 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.002; floor.receiveShadow = true; scene.add(floor);
+    // display base: two layers, checker top
+    const BW = 21, BD = 13;
+    for (let x = 0; x < BW; x++) for (let z = 0; z < BD; z++) for (let y = 0; y < 2; y++) {
+      const ix = x - (BW - 1) / 2, iz = z - (BD - 1) / 2;
+      const top = y === 1, edge = x === 0 || z === 0 || x === BW - 1 || z === BD - 1;
+      const col = top ? ((x + z) % 2 ? '#ffffff' : '#eef1f6') : (edge ? '#b9c3d6' : '#c9d1e0');
+      add(ix, y, iz, col, -1, 'static');
+    }
+    // word on the front edge, 2 cubes deep, assembles letter by letter, bottom row first
+    const word = 'BUILD', cols = ['#ff5a5f', '#ffb627', '#21c4a8', '#3d7cff', '#9b5de5'];
+    let cx = -8;
+    [...word].forEach((ch, li) => {
+      FONT3[ch].forEach((row, r) => [...row].forEach((b, c) => {
+        if (b !== '1') return;
+        for (let d = 0; d < 2; d++) {
+          const order = li * 0.32 + (4 - r) * 0.06 + c * 0.03 + d * 0.02;
+          add(cx + c - 1, 2 + (4 - r), (BD - 1) / 2 - d, cols[li], 0.25 + order);
+        }
+      }));
+      cx += 4;
+    });
+    // terracotta pot behind the word
+    const PZ = -2;
+    for (let y = 0; y < 5; y++) for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) {
+      const wall = Math.abs(x) === 3 || Math.abs(z) === 3;
+      if (!wall && y < 4) continue;
+      if (wall) add(x, 2 + y, PZ + z, y === 4 ? '#c75f3a' : '#e07a4f', 0.1 + y * 0.08 + rand(x * 9 + z) * 0.15);
+      else add(x, 2 + y, PZ + z, (x + z) % 2 ? '#5b3a29' : '#6e4632', 0.55 + rand(x + z * 3) * 0.15);
+    }
+    // seed, stem, leaves, flower
+    add(0, 7, PZ, '#8a5a2b', 0.95, 'pop');
+    const STEM = 18, stemT = (i) => 1.25 + i * 0.13;
+    for (let i = 0; i < STEM; i++) add(Math.round(Math.sin(i * 0.5) * 0.6), 7 + i, PZ, i % 2 ? '#2fb35a' : '#3cc46a', stemT(i), 'grow');
+    const leaf = (sx, y, len, t0) => { for (let k = 1; k <= len; k++) { add(Math.round(Math.sin((y - 7) * 0.5) * 0.6) + sx * k, y + (k > 1 ? 1 : 0), PZ, k === len ? '#9be15d' : '#6fd44f', t0 + k * 0.07, 'pop'); if (k === 2) add(Math.round(Math.sin((y - 7) * 0.5) * 0.6) + sx * k, y, PZ + 1, '#6fd44f', t0 + 0.2, 'pop'); } };
+    leaf(1, 10, 3, stemT(3) + 0.15); leaf(-1, 12, 3, stemT(5) + 0.15); leaf(1, 15, 3, stemT(8) + 0.15); leaf(-1, 17, 3, stemT(10) + 0.1); leaf(1, 20, 2, stemT(13) + 0.1); leaf(-1, 22, 2, stemT(15) + 0.1);
+    // flower: centre plus a ring of petals that open outward
+    const fy = 7 + STEM, fx = Math.round(Math.sin((STEM) * 0.5) * 0.6), t0 = stemT(STEM - 1) + 0.25;
+    add(fx, fy, PZ, '#ffd23f', t0, 'pop');
+    [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [1, 1, 0], [-1, 1, 0], [0, 1, 1], [0, 1, -1], [1, 0, 1], [-1, 0, -1], [1, 0, -1], [-1, 0, 1], [0, 2, 0]].forEach(([dx, dy, dz], i) => {
+      add(fx + dx * (dy === 1 && (dx || dz) ? 1 : 1), fy + dy - (dy ? 0 : 0) + (dy === 2 ? 0 : 0), PZ + dz, dy === 2 ? '#ffd23f' : (i % 2 ? '#ff4f79' : '#ff7a9c'), t0 + 0.12 + i * 0.025, 'petal');
+    });
+    // tiny butterflies of cubes? keep two floating sparkle cubes circling the flower
+    const geo = new RoundedBoxGeometry(S * 0.96, S * 0.96, S * 0.96, 2, S * 0.16);
+    inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42, metalness: 0 }), cubes.length);
+    inst.castShadow = inst.receiveShadow = true;
+    cubes.forEach((c, i) => inst.setColorAt(i, c.c));
+    scene.add(inst);
+    ctx.flowerY = (fy + 0.5) * S;
+    const key = new THREE.DirectionalLight('#fff6ea', 3.2); key.position.set(-4, 9, 6); key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -5, right: 5, top: 7, bottom: -4, near: 1, far: 30 });
+    key.shadow.radius = 5; key.shadow.bias = -0.0006; scene.add(key);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#b9d8cf', 1.7));
+    const rim = new THREE.DirectionalLight('#cfe3ff', 1.2); rim.position.set(5, 4, -6); scene.add(rim);
+    camera.fov = 38; camera.updateProjectionMatrix();
+  },
+  frame(t, { camera }) {
+    const k = ease.inOut(t / 4.8);
+    const ang = -0.38 + 0.6 * k, R = 14.4 - 0.6 * k;
+    camera.position.set(Math.sin(ang) * R, 4.2 + 1.6 * k, Math.cos(ang) * R);
+    camera.lookAt(0.3, 1.9 + 1.4 * k, -0.6);
+    cubes.forEach((c, i) => {
+      let s = 1, y = c.p.y, ry = 0;
+      if (c.kind !== 'static') {
+        const u = seg(t, c.t0, c.t0 + (c.kind === 'drop' ? 0.42 : 0.3));
+        if (u <= 0) s = 0;
+        else if (c.kind === 'drop') { y = c.p.y + (1 - back(u, 1.2)) * 1.6; s = Math.min(1, 0.4 + u * 1.5); ry = (1 - u) * 1.2; }
+        else if (c.kind === 'grow') { s = back(u, 2.2); }
+        else if (c.kind === 'pop') { s = back(u, 2.6); }
+        else if (c.kind === 'petal') { s = back(u, 3.0); }
+      }
+      dummy.position.set(c.p.x, y, c.p.z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(Math.max(0.0001, s));
+      dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+  },
+});
+</script></body></html>

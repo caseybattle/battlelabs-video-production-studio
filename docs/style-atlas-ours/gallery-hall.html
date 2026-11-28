@@ -1,0 +1,132 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Gallery Hall</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Gallery Hall (our style): a dark museum room with bottle-green damask walls, a walnut dado and a polished
+// floor. The camera glides sideways past a velvet rope; as it reaches each gilt frame a ceiling spot clicks on
+// and picks the work out of the dark: a big numeral, a chess rook, a sample chart. Old-master hush, warm pools
+// of light on green, gold catching the edge of every frame.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const DUR = 4.8, FX = [0, 3.4, 6.8], FY = 0.85, FW = 2.0, FH = 2.6;
+let spots = [];
+
+function damask() {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#123d2c'; g.fillRect(0, 0, w, h);
+    // classic ogee lattice with a small four-petal flower in every cell
+    g.strokeStyle = 'rgba(95,165,120,0.30)'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(w / 2, 0); g.bezierCurveTo(w * 0.95, h * 0.12, w * 0.55, h * 0.4, w, h / 2); g.bezierCurveTo(w * 0.55, h * 0.6, w * 0.95, h * 0.88, w / 2, h);
+    g.bezierCurveTo(w * 0.05, h * 0.88, w * 0.45, h * 0.6, 0, h / 2); g.bezierCurveTo(w * 0.45, h * 0.4, w * 0.05, h * 0.12, w / 2, 0); g.stroke();
+    g.fillStyle = 'rgba(95,165,120,0.34)';
+    const flower = (cx, cy, r) => { for (let k = 0; k < 4; k++) { g.save(); g.translate(cx, cy); g.rotate(k * Math.PI / 2); g.beginPath(); g.ellipse(0, -r, r * 0.42, r, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+      for (let k = 0; k < 4; k++) { g.save(); g.translate(cx, cy); g.rotate(Math.PI / 4 + k * Math.PI / 2); g.beginPath(); g.ellipse(0, -r * 0.8, r * 0.18, r * 0.55, 0, 0, Math.PI * 2); g.fill(); g.restore(); } };
+    flower(w / 2, h / 2, 52); [[0, 0], [w, 0], [0, h], [w, h]].forEach(([x, y]) => flower(x, y, 52));
+    [[w / 2, 0], [w / 2, h], [0, h / 2], [w, h / 2]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fill(); });
+    for (let i = 0; i < 2000; i++) { g.fillStyle = `rgba(0,0,0,${rand(i) * 0.08})`; g.fillRect(rand(i + 1) * w, rand(i + 2) * h, 2, 2); }
+  }, { repeat: [30, 8] });
+}
+
+function artwork(kind) {
+  return canvasTex(512, 666, (g, w, h) => {
+    if (kind === 0) {           // the number
+      g.fillStyle = '#efe3c8'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#c8321e'; g.beginPath(); g.arc(w * 0.62, h * 0.36, 150, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#16161a'; g.font = '900 330px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('14', w / 2, h * 0.5);
+      g.font = 'italic 32px Georgia, serif'; g.fillText('looks, one hand', w / 2, h * 0.86);
+    } else if (kind === 1) {    // chess rook silhouette
+      g.fillStyle = '#d9a83a'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#15130f'; const cx = w / 2;
+      g.beginPath(); g.moveTo(cx - 130, 560); g.lineTo(cx + 130, 560); g.lineTo(cx + 130, 520); g.lineTo(cx + 95, 500); g.lineTo(cx + 70, 300); g.lineTo(cx + 100, 270);
+      g.lineTo(cx + 100, 170); g.lineTo(cx + 62, 170); g.lineTo(cx + 62, 210); g.lineTo(cx + 22, 210); g.lineTo(cx + 22, 170); g.lineTo(cx - 22, 170); g.lineTo(cx - 22, 210);
+      g.lineTo(cx - 62, 210); g.lineTo(cx - 62, 170); g.lineTo(cx - 100, 170); g.lineTo(cx - 100, 270); g.lineTo(cx - 70, 300); g.lineTo(cx - 95, 500); g.lineTo(cx - 130, 520); g.closePath(); g.fill();
+      g.fillStyle = '#d9a83a'; g.fillRect(cx - 74, 290, 148, 10);
+      g.fillStyle = '#15130f'; g.fillRect(40, 600, w - 80, 4);
+    } else {                    // a sample chart
+      g.fillStyle = '#16264d'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#efe3c8'; g.font = '700 30px Georgia, serif'; g.textAlign = 'left'; g.fillText('SAMPLE', 50, 80);
+      const vals = [0.3, 0.45, 0.4, 0.62, 0.55, 0.8, 0.95];
+      vals.forEach((v, i) => { g.fillStyle = i === 6 ? '#e04a2a' : '#efe3c8'; g.fillRect(56 + i * 60, 560 - v * 400, 40, v * 400); });
+      g.strokeStyle = '#efe3c8'; g.lineWidth = 3; g.beginPath(); g.moveTo(40, 562); g.lineTo(w - 40, 562); g.stroke();
+      g.font = 'italic 28px Georgia, serif'; g.fillText('growth, plotted', 50, 620);
+    }
+    for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(${rand(i) > 0.5 ? '255,255,255' : '0,0,0'},${rand(i + 9) * 0.05})`; g.fillRect(rand(i + 3) * w, rand(i + 5) * h, 3, 3); }
+  });
+}
+
+function frameMesh(gilt) {
+  const o = new THREE.Shape(); const ow = FW / 2 + 0.28, oh = FH / 2 + 0.28; o.moveTo(-ow, -oh); o.lineTo(ow, -oh); o.lineTo(ow, oh); o.lineTo(-ow, oh); o.closePath();
+  const i = new THREE.Path(); const iw = FW / 2 + 0.02, ih = FH / 2 + 0.02; i.moveTo(-iw, -ih); i.lineTo(-iw, ih); i.lineTo(iw, ih); i.lineTo(iw, -ih); i.closePath(); o.holes.push(i);
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(o, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.09, bevelSegments: 4 }), gilt);
+  m.castShadow = true; return m;
+}
+
+clip({
+  duration: DUR,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.1;
+    scene.background = new THREE.Color('#040605');
+    scene.fog = new THREE.Fog('#040605', 14, 30);
+    const envScene = new THREE.Scene(); envScene.background = new THREE.Color('#0a0c08');
+    const pane = (x, y, z, s, col, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m); };
+    pane(0, 5, 3, 3, '#ffd9a8', 3); pane(-4, 1, 4, 2, '#ffcf90', 1.2); pane(4, -2, 4, 4, '#2a5a3a', 1);
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(envScene, 0.03).texture;
+    const gilt = new THREE.MeshStandardMaterial({ color: '#d4a24c', metalness: 1, roughness: 0.3 });
+    // damask wall, dado, floor
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 8), new THREE.MeshStandardMaterial({ map: damask(), roughness: 0.85 })); wall.position.set(3, 1.6, 0); wall.receiveShadow = true; scene.add(wall);
+    const dado = new THREE.Mesh(new THREE.BoxGeometry(30, 1.35, 0.12), new THREE.MeshStandardMaterial({ color: '#2a170c', roughness: 0.45 })); dado.position.set(3, -1.95, 0.06); dado.receiveShadow = true; scene.add(dado);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(30, 0.08, 0.18), gilt); rail.position.set(3, -1.26, 0.09); scene.add(rail);
+    const planks = canvasTex(1024, 1024, (g, w, h) => { for (let i = 0; i < 16; i++) { const v = 40 + rand(i) * 18; g.fillStyle = `rgb(${v + 22},${v + 8},${v - 6})`; g.fillRect(0, i * h / 16, w, h / 16); g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, i * h / 16, w, 2); } }, { repeat: [4, 2] });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 12), new THREE.MeshStandardMaterial({ map: planks, roughness: 0.22, metalness: 0.1 })); floor.rotation.x = -Math.PI / 2; floor.position.set(3, -2.62, 6); floor.receiveShadow = true; scene.add(floor);
+    // frames, works and plaques
+    const labels = ['No. 14', 'ROOK', 'SAMPLE DATA'];
+    FX.forEach((x, i) => {
+      const f = frameMesh(gilt); f.position.set(x, FY, 0.02); scene.add(f);
+      const art = new THREE.Mesh(new THREE.PlaneGeometry(FW, FH), new THREE.MeshStandardMaterial({ map: artwork(i), roughness: 0.65 })); art.position.set(x, FY, 0.06); art.receiveShadow = true; scene.add(art);
+      const pl = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#b8893a'; g.fillRect(0, 0, w, h); g.fillStyle = '#2a1a08'; g.font = '700 26px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(labels[i], w / 2, h / 2 + 2); });
+      const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.02), [gilt, gilt, gilt, gilt, new THREE.MeshStandardMaterial({ map: pl, metalness: 0.6, roughness: 0.35 }), gilt]); plaque.position.set(x, FY - FH / 2 - 0.55, 0.04); scene.add(plaque);
+      // ceiling spot for this work
+      const s = new THREE.SpotLight('#ffdcb0', 0, 16, 0.34, 0.4, 1.6); s.position.set(x + 0.2, 5.4, 3.4); s.target.position.set(x, FY - 0.15, 0);
+      s.castShadow = true; s.shadow.mapSize.set(512, 512); s.shadow.bias = -0.0008; scene.add(s, s.target);
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.34, 20), new THREE.MeshStandardMaterial({ color: '#111', metalness: 0.6, roughness: 0.4 })); can.position.copy(s.position); can.lookAt(s.target.position); can.rotateX(Math.PI / 2); scene.add(can);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.11, 20), new THREE.MeshBasicMaterial({ color: '#000', toneMapped: false })); scene.add(lens); lens.position.copy(s.position).add(s.target.position.clone().sub(s.position).normalize().multiplyScalar(0.18)); lens.lookAt(s.target.position);
+      spots.push({ s, lens, t0: [0.45, 1.95, 3.3][i] });
+    });
+    // velvet rope on brass stanchions in the foreground
+    const brass = new THREE.MeshStandardMaterial({ color: '#c99a45', metalness: 1, roughness: 0.25 });
+    const posts = [-1.6, 1.7, 5.0, 8.3];
+    posts.forEach((x) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 1.0, 16), brass); p.position.set(x, -2.12, 2.6); p.castShadow = true; scene.add(p);
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 24), brass); b.position.set(x, -2.6, 2.6); scene.add(b);
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), brass); k.position.set(x, -1.6, 2.6); scene.add(k); });
+    const ropeMat = new THREE.MeshPhysicalMaterial({ color: '#6a0d16', roughness: 0.7, sheen: 1, sheenColor: new THREE.Color('#ff4050') });
+    for (let i = 0; i < posts.length - 1; i++) { const a = posts[i], b = posts[i + 1], pts = [];
+      for (let j = 0; j <= 20; j++) { const u = j / 20; pts.push(new THREE.Vector3(a + (b - a) * u, -1.66 - Math.sin(u * Math.PI) * 0.42, 2.6)); }
+      const r = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.035, 8), ropeMat); r.castShadow = true; scene.add(r); }
+    scene.add(new THREE.HemisphereLight('#3a5a44', '#120a05', 0.32));
+    const wash = new THREE.DirectionalLight('#ffd7a0', 0.25); wash.position.set(2, 3, 6); scene.add(wash);
+    camera.fov = 34; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.35, 0.5, 0.88));
+    composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, { camera }) {
+    spots.forEach((p, i) => {
+      const s = t - p.t0; let on = 0;
+      if (s > 0) on = s < 0.18 ? (rand(i * 13 + Math.floor(s * 50)) > 0.4 ? 0.9 : 0.15) : ease.out(seg(s, 0.18, 0.5)) * 0.15 + 0.85;
+      p.s.intensity = 95 * on;
+      p.lens.material.color.setRGB(1.6 * on, 1.3 * on, 0.9 * on);
+    });
+    const k = ease.inOut(seg(t, 0, DUR));
+    const cx = -0.55 + 7.6 * k;
+    camera.position.set(cx, -0.25 + 0.12 * Math.sin(t * 0.7), 12.6); camera.lookAt(cx + 0.7, 0.55, 0);
+  },
+});
+</script></body></html>

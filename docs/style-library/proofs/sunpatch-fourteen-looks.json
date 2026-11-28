@@ -1,0 +1,2154 @@
+{
+ "name": "Sunpatch proof: fourteen looks",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "duration": 1.2,
+ "background": {
+  "type": "solid",
+  "color": "#efe7da"
+ },
+ "world": {
+  "env": "studio",
+  "envIntensity": 0.3,
+  "exposure": 1.1,
+  "floor": false,
+  "shadowSoftness": 0.45,
+  "fog": false,
+  "sky": false,
+  "unrealOutput": "plate"
+ },
+ "grade": {
+  "contrast": 1.04,
+  "saturation": 1.04,
+  "temperature": 0.1,
+  "vignette": 0.1,
+  "grain": 0.03,
+  "bloom": 0.1,
+  "bloomThreshold": 0.92,
+  "sharpen": 0.15
+ },
+ "layers": [
+  {
+   "id": "mascot",
+   "type": "image",
+   "props": {
+    "src": "../../../productions/sizzle-01-v2/assets/mascot.png",
+    "fit": "contain",
+    "radius": 0,
+    "shadow": 0,
+    "reveal": "none",
+    "exit": "none",
+    "x": 0.115,
+    "y": 0.13,
+    "w": 0.075,
+    "h": 0.044
+   }
+  },
+  {
+   "id": "mascot_badge",
+   "type": "shape",
+   "props": {
+    "kind": "rect",
+    "color": "#fbf8f1",
+    "x": 0.115,
+    "y": 0.13,
+    "w": 0.108,
+    "h": 0.0608,
+    "radius": 30,
+    "reveal": "none",
+    "exit": "none"
+   }
+  },
+  {
+   "id": "caption",
+   "type": "captions",
+   "props": {
+    "words": "[{\"w\": \"Fourteen\", \"s\": 0.0, \"e\": 1.2}, {\"w\": \"\\u00a0\\u2009\\u200alooks\", \"s\": 1.2, \"e\": 1.2}]",
+    "srt": "",
+    "style": "box",
+    "wordsPerLine": 8,
+    "font": "Inter",
+    "weight": "800",
+    "uppercase": false,
+    "size": 62,
+    "color": "#1d1b18",
+    "pastColor": "#1d1b18",
+    "activeColor": "#ffffff",
+    "emphasis": "",
+    "stroke": "",
+    "strokeWidth": 0,
+    "boxColor": "#d11d00",
+    "bg": "",
+    "y": 0.69,
+    "maxWidth": 0.84
+   }
+  },
+  {
+   "id": "look01",
+   "type": "group",
+   "props": {
+    "position": [
+     -0.7939,
+     7.6676,
+     0.0363
+    ],
+    "rotation": [
+     2.873899881955795,
+     0,
+     0.6482736767579373
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look01_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look01",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_01.png"
+   }
+  },
+  {
+   "id": "look01_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look01"
+   }
+  },
+  {
+   "id": "look01_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.0275,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -3.419
+    ],
+    "parent": "look01"
+   }
+  },
+  {
+   "id": "look03",
+   "type": "group",
+   "props": {
+    "position": [
+     -0.0079,
+     7.6574,
+     0.0549
+    ],
+    "rotation": [
+     5.069207774506438,
+     0,
+     0.5070400583682426
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look03_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look03",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_03.png"
+   }
+  },
+  {
+   "id": "look03_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look03"
+   }
+  },
+  {
+   "id": "look03_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.0124,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     3.885
+    ],
+    "parent": "look03"
+   }
+  },
+  {
+   "id": "look08",
+   "type": "group",
+   "props": {
+    "position": [
+     0.8161,
+     7.6443,
+     0.0367
+    ],
+    "rotation": [
+     2.914398494529035,
+     0,
+     -0.8855484278008015
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look08_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look08",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_08.png"
+   }
+  },
+  {
+   "id": "look08_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look08"
+   }
+  },
+  {
+   "id": "look08_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.0288,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     4.26
+    ],
+    "parent": "look08"
+   }
+  },
+  {
+   "id": "look06",
+   "type": "group",
+   "props": {
+    "position": [
+     -1.1979,
+     6.5566,
+     0.0518
+    ],
+    "rotation": [
+     4.710823728195879,
+     0,
+     -1.1209486207711583
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look06_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look06",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_06.png"
+   }
+  },
+  {
+   "id": "look06_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look06"
+   }
+  },
+  {
+   "id": "look06_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.0402,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     2.124
+    ],
+    "parent": "look06"
+   }
+  },
+  {
+   "id": "look02",
+   "type": "group",
+   "props": {
+    "position": [
+     -0.4167,
+     6.5382,
+     0.0368
+    ],
+    "rotation": [
+     2.930592209710819,
+     0,
+     -0.5213880770733959
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look02_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look02",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_02.png"
+   }
+  },
+  {
+   "id": "look02_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look02"
+   }
+  },
+  {
+   "id": "look02_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0574,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -1.349
+    ],
+    "parent": "look02"
+   }
+  },
+  {
+   "id": "look11",
+   "type": "group",
+   "props": {
+    "position": [
+     0.4043,
+     6.5649,
+     0.0624
+    ],
+    "rotation": [
+     5.966514220610787,
+     0,
+     -0.19632623442622643
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look11_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look11",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_11.png"
+   }
+  },
+  {
+   "id": "look11_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look11"
+   }
+  },
+  {
+   "id": "look11_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0224,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -5.439
+    ],
+    "parent": "look11"
+   }
+  },
+  {
+   "id": "look07",
+   "type": "group",
+   "props": {
+    "position": [
+     1.1872,
+     6.5338,
+     0.0506
+    ],
+    "rotation": [
+     4.561794588200449,
+     0,
+     0.4279339877190025
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look07_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look07",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_07.png"
+   }
+  },
+  {
+   "id": "look07_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look07"
+   }
+  },
+  {
+   "id": "look07_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.045,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     0.193
+    ],
+    "parent": "look07"
+   }
+  },
+  {
+   "id": "look04",
+   "type": "group",
+   "props": {
+    "position": [
+     -1.2113,
+     5.4619,
+     0.0389
+    ],
+    "rotation": [
+     3.178435485421924,
+     0,
+     -0.15167709293086173
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look04_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look04",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_04.png"
+   }
+  },
+  {
+   "id": "look04_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look04"
+   }
+  },
+  {
+   "id": "look04_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0001,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -5.566
+    ],
+    "parent": "look04"
+   }
+  },
+  {
+   "id": "look10",
+   "type": "group",
+   "props": {
+    "position": [
+     -0.4088,
+     5.4311,
+     0.0573
+    ],
+    "rotation": [
+     5.363448042402452,
+     0,
+     -1.3134872370092492
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look10_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look10",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_10.png"
+   }
+  },
+  {
+   "id": "look10_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look10"
+   }
+  },
+  {
+   "id": "look10_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0288,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -5.406
+    ],
+    "parent": "look10"
+   }
+  },
+  {
+   "id": "look14",
+   "type": "group",
+   "props": {
+    "position": [
+     0.3992,
+     5.4574,
+     0.0487
+    ],
+    "rotation": [
+     4.340175956866165,
+     0,
+     -1.3024521726324876
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look14_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look14",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_14.png"
+   }
+  },
+  {
+   "id": "look14_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look14"
+   }
+  },
+  {
+   "id": "look14_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0042,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -0.628
+    ],
+    "parent": "look14"
+   }
+  },
+  {
+   "id": "look05",
+   "type": "group",
+   "props": {
+    "position": [
+     1.2038,
+     5.4338,
+     0.0475
+    ],
+    "rotation": [
+     4.197048277477854,
+     0,
+     -0.20146373706594356
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look05_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look05",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_05.png"
+   }
+  },
+  {
+   "id": "look05_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look05"
+   }
+  },
+  {
+   "id": "look05_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.0031,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -3.692
+    ],
+    "parent": "look05"
+   }
+  },
+  {
+   "id": "look09",
+   "type": "group",
+   "props": {
+    "position": [
+     -0.8173,
+     4.3357,
+     0.0587
+    ],
+    "rotation": [
+     5.5290859502090814,
+     0,
+     1.4048647043480207
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look09_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look09",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_09.png"
+   }
+  },
+  {
+   "id": "look09_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look09"
+   }
+  },
+  {
+   "id": "look09_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0244,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     1.0
+    ],
+    "parent": "look09"
+   }
+  },
+  {
+   "id": "look12",
+   "type": "group",
+   "props": {
+    "position": [
+     0.0178,
+     4.3469,
+     0.0337
+    ],
+    "rotation": [
+     2.566870997762135,
+     0,
+     0.6556597091123275
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look12_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look12",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_12.png"
+   }
+  },
+  {
+   "id": "look12_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look12"
+   }
+  },
+  {
+   "id": "look12_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.0183,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     0.972
+    ],
+    "parent": "look12"
+   }
+  },
+  {
+   "id": "look13",
+   "type": "group",
+   "props": {
+    "position": [
+     0.7921,
+     4.3375,
+     0.0609
+    ],
+    "rotation": [
+     5.786975824450354,
+     0,
+     -0.7566764985179515
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "look13_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.008
+    ],
+    "scale": [
+     0.6,
+     0.9,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "look13",
+    "texture": "../../../productions/sizzle-01-v2/assets/look_13.png"
+   }
+  },
+  {
+   "id": "look13_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.6699999999999999,
+     0.97,
+     0.008
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "look13"
+   }
+  },
+  {
+   "id": "look13_tape",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0154,
+     0.475,
+     0.012
+    ],
+    "scale": [
+     0.26,
+     0.085,
+     0.004
+    ],
+    "color": "#efe2c4",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -0.43
+    ],
+    "parent": "look13"
+   }
+  },
+  {
+   "id": "lion",
+   "type": "group",
+   "props": {
+    "position": [
+     -1.05,
+     2.0938,
+     0.34
+    ],
+    "rotation": [
+     -9.0,
+     9,
+     0
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "lion_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.022
+    ],
+    "scale": [
+     0.84,
+     0.84,
+     1
+    ],
+    "color": "#d6d6d6",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "lion",
+    "texture": "../../../productions/sizzle-01-v2/assets/lion.png"
+   }
+  },
+  {
+   "id": "lion_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     0.04
+    ],
+    "color": "#fbf8f1",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "lion"
+   }
+  },
+  {
+   "id": "ledge",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     1.49,
+     0.625
+    ],
+    "scale": [
+     12.4,
+     0.22,
+     1.25
+    ],
+    "color": "#f8f1e4",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "ledge_lip",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     1.64,
+     1.22
+    ],
+    "scale": [
+     12.4,
+     0.08,
+     0.06
+    ],
+    "color": "#f8f1e4",
+    "metalness": 0.0,
+    "roughness": 0.8,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "wall",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     10,
+     0
+    ],
+    "scale": [
+     60,
+     60,
+     1
+    ],
+    "color": "#f4e3c6",
+    "metalness": 0.0,
+    "roughness": 0.95,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "window",
+   "type": "group",
+   "props": {
+    "position": [
+     -3.9625,
+     11.6875,
+     6.5
+    ],
+    "rotation": [
+     0,
+     -25.0,
+     0
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "win_top",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0,
+     4.95,
+     0
+    ],
+    "scale": [
+     6.8,
+     4.1,
+     0.05
+    ],
+    "color": "#e9dcc3",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": false,
+    "parent": "window"
+   }
+  },
+  {
+   "id": "win_bottom",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0,
+     -6.0,
+     0
+    ],
+    "scale": [
+     6.8,
+     2.0,
+     0.05
+    ],
+    "color": "#e9dcc3",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": false,
+    "parent": "window"
+   }
+  },
+  {
+   "id": "win_mullion_l",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -1.555,
+     -1.05,
+     0
+    ],
+    "scale": [
+     0.1100000000000001,
+     7.9,
+     0.05
+    ],
+    "color": "#e9dcc3",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": false,
+    "parent": "window"
+   }
+  },
+  {
+   "id": "win_mullion_r",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     1.555,
+     -1.05,
+     0
+    ],
+    "scale": [
+     0.1100000000000001,
+     7.9,
+     0.05
+    ],
+    "color": "#e9dcc3",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": false,
+    "parent": "window"
+   }
+  },
+  {
+   "id": "win_bar",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.0,
+     -3.55,
+     0
+    ],
+    "scale": [
+     6.8,
+     0.11000000000000032,
+     0.05
+    ],
+    "color": "#e9dcc3",
+    "metalness": 0.0,
+    "roughness": 0.9,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": false,
+    "parent": "window"
+   }
+  },
+  {
+   "id": "key",
+   "type": "light",
+   "props": {
+    "kind": "directional",
+    "intensity": 4.0,
+    "color": "#ffdfae",
+    "position": [
+     -10.4,
+     19.700000000000003,
+     16.8
+    ],
+    "target": [
+     0.1,
+     5.0,
+     0.0
+    ],
+    "castShadow": true
+   }
+  },
+  {
+   "id": "fill",
+   "type": "light",
+   "props": {
+    "kind": "hemisphere",
+    "intensity": 0.55,
+    "color": "#fff0d6",
+    "groundColor": "#f0d6b4",
+    "castShadow": false
+   }
+  },
+  {
+   "id": "camera",
+   "type": "camera",
+   "props": {
+    "position": [
+     4.647,
+     5.2,
+     18.436
+    ],
+    "target": [
+     0.05,
+     4.85,
+     0.0
+    ],
+    "fov": 24,
+    "dof": true,
+    "focus": 19.0,
+    "aperture": 0.3
+   },
+   "keys": {
+    "position": [
+     {
+      "t": 0,
+      "v": [
+       4.647,
+       5.2,
+       18.436
+      ]
+     },
+     {
+      "t": 1.2,
+      "v": [
+       4.247,
+       5.2,
+       18.536
+      ],
+      "ease": "inOut"
+     }
+    ]
+   }
+  }
+ ]
+}

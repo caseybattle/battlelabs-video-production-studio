@@ -1,0 +1,187 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Marble Track</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Marble Track (our style): a handmade marble run screwed to an upright walnut board in a dark green room. Maple
+// rails, a spun-brass dish, a brass bell. Three glass marbles with coloured cores run the course one after another;
+// each stage has a little pennant. The camera rides with the lead marble; the bell rings (rings of sound) on each hit.
+import * as THREE from 'three';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const R = 0.07, TZ = 0.2, FZ = 0.5;
+const FUN = { x: -0.2, rim: 1.05, bot: 0.79, r0: 0.38, r1: 0.06 };
+const BELL = { x: 0.76, y: 0.22, z: FZ };
+const P = {
+  a: new THREE.Vector3(-0.78, 2.78, TZ), b: new THREE.Vector3(0.68, 2.46, TZ),
+  c: new THREE.Vector3(0.64, 1.86, TZ), d: new THREE.Vector3(-0.64, 1.55, TZ),
+  e: new THREE.Vector3(-0.22, 0.2, FZ), f: new THREE.Vector3(0.5, -0.06, FZ),
+};
+const RELEASE = [0.1, 0.62, 1.14], REST = [0.6, 0.43, 0.26], TRAY_Y = -0.72 + R;
+let marbles = [], bell, rings = [], pennants = [], segs, hitT;
+
+function funnelPos(th, r) { return new THREE.Vector3(FUN.x + r * Math.cos(th), FUN.bot + (r - FUN.r1) / (FUN.r0 - FUN.r1) * (FUN.rim - FUN.bot) + R * 0.9, FZ + r * Math.sin(th)); }
+const TH0 = -Math.PI * 0.81, TURNS = 2.4;
+// the course as timed segments: f(tau) -> position (tau 0..1)
+function buildSegs() {
+  const lerp = (A, B, u) => A.clone().lerp(B, u);
+  const fall = (A, B) => (u) => { const p = lerp(A, B, u); p.y = A.y + (B.y - A.y) * u * u; return p; };
+  const roll = (A, B) => (u) => lerp(A, B, 0.35 * u + 0.65 * u * u);
+  const rim = funnelPos(TH0, FUN.r0), exit = funnelPos(TH0 + TURNS * Math.PI * 2, FUN.r1);
+  const hit = new THREE.Vector3(BELL.x - 0.15 - R, BELL.y - 0.3, FZ);
+  return [
+    [0.12, () => P.a.clone()],
+    [0.5, roll(P.a, P.b)],
+    [0.22, fall(P.b.clone().add(new THREE.Vector3(0.04, 0, 0)), P.c)],
+    [0.5, roll(P.c, P.d)],
+    [0.2, fall(P.d, rim)],
+    [0.82, (u) => { const k = 0.55 * u + 0.45 * u * u; return funnelPos(TH0 + k * TURNS * Math.PI * 2, FUN.r0 + (FUN.r1 - FUN.r0) * Math.pow(k, 0.8)); }],
+    [0.2, fall(exit, P.e)],
+    [0.4, roll(P.e, P.f)],
+    [0.07, (u) => lerp(P.f, hit, u)],
+    // bounce back off the bell, drop into the tray (rest x set per marble)
+    [0.32, null],
+  ];
+}
+function posAt(s, restX) {
+  if (s <= 0) return P.a.clone();
+  for (let i = 0; i < segs.length; i++) {
+    const [d, f] = segs[i];
+    if (s <= d) {
+      const u = s / d;
+      if (f) return f(u);
+      const A = new THREE.Vector3(BELL.x - 0.15 - R, BELL.y - 0.3, FZ), B = new THREE.Vector3(restX, TRAY_Y, FZ - 0.08);
+      const p = A.clone().lerp(B, u); p.y = A.y + 0.1 * Math.sin(u * Math.PI) * (1 - u) + (B.y - A.y) * u * u; return p;
+    }
+    s -= d;
+  }
+  return new THREE.Vector3(restX, TRAY_Y, FZ - 0.08);
+}
+const TOTAL = () => segs.reduce((a, s) => a + s[0], 0);
+
+function pennantTex(word, bg, fg) {
+  return canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = bg; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, h / 2); g.lineTo(0, h); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, 0, 10, h);
+    g.fillStyle = fg; g.font = '900 40px Arial Black, Arial, sans-serif'; g.textBaseline = 'middle'; g.fillText(word, 18, h / 2 + 2);
+  });
+}
+
+clip({
+  duration: 4.8,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.4;
+    segs = buildSegs();
+    hitT = segs.slice(0, 9).reduce((a, s) => a + s[0], 0);
+    scene.background = new THREE.Color('#14261f');
+    // environment: dim green room with a bright window, for brass and glass
+    const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.background = new THREE.Color('#1d3029');
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), new THREE.MeshBasicMaterial({ color: '#fff4e0', side: THREE.DoubleSide })); win.position.set(-4, 4, 4); win.lookAt(0, 0, 0); es.add(win);
+    const win2 = new THREE.Mesh(new THREE.PlaneGeometry(2, 6), new THREE.MeshBasicMaterial({ color: '#9fb8c8', side: THREE.DoubleSide })); win2.position.set(5, 1, 2); win2.lookAt(0, 0, 0); es.add(win2);
+    scene.environment = pm.fromScene(es, 0.03).texture;
+    // painted plaster wall and the walnut board
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: '#244a3c', roughness: 0.95 })); wall.position.z = -0.12; wall.receiveShadow = true; scene.add(wall);
+    const walnut = canvasTex(512, 1024, (g, w, h) => {
+      g.fillStyle = '#4a2c18'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 260; i++) {
+        const x0 = rand(i) * w, a = 0.08 + rand(i + 4) * 0.18;
+        g.strokeStyle = rand(i + 7) > 0.4 ? `rgba(30,15,6,${a})` : `rgba(150,95,55,${a * 0.7})`; g.lineWidth = 1 + rand(i + 2) * 4;
+        g.beginPath(); g.moveTo(x0, 0); for (let y = 0; y <= h; y += 24) g.lineTo(x0 + Math.sin(y / 120 + i) * 10 + Math.sin(y / 33 + i * 3) * 2, y); g.stroke();
+      }
+    });
+    const boardMat = new THREE.MeshStandardMaterial({ map: walnut, roughness: 0.45, metalness: 0 });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(2.3, 5.4, 0.1), boardMat); board.position.set(0, 0.65, -0.05); board.receiveShadow = true; board.castShadow = true; scene.add(board);
+    // maple rails on pegs
+    const maple = new THREE.MeshStandardMaterial({ color: '#e2b981', roughness: 0.5 });
+    const peg = new THREE.MeshStandardMaterial({ color: '#2a1a0f', roughness: 0.6 });
+    const railY = -Math.sqrt((R + 0.018) ** 2 - 0.05 ** 2);
+    function ramp(A, B, z, ext = 0.12) {
+      const dir = B.clone().sub(A).normalize(), a = A.clone().addScaledVector(dir, -ext), b = B.clone().addScaledVector(dir, ext);
+      [-0.05, 0.05].forEach((dz) => {
+        const p0 = a.clone().add(new THREE.Vector3(0, railY, dz)), p1 = b.clone().add(new THREE.Vector3(0, railY, dz));
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, p0.distanceTo(p1), 10), maple);
+        m.position.copy(p0).lerp(p1, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p0).normalize());
+        m.castShadow = true; scene.add(m);
+      });
+      // end stop and pegs
+      [0.15, 0.85].forEach((u) => { const q = a.clone().lerp(b, u); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, z + 0.05, 8), peg); m.rotation.x = Math.PI / 2; m.position.set(q.x, q.y + railY - 0.03, (z + 0.05) / 2 - 0.02); m.castShadow = true; scene.add(m);
+        const cross = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, 0.16), maple); cross.position.set(q.x, q.y + railY - 0.03, z); cross.castShadow = true; scene.add(cross); });
+    }
+    ramp(P.a, P.b, TZ); ramp(P.c, P.d, TZ); ramp(P.e, P.f, FZ, 0.08);
+    // start cup and a back-stop at the top right
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.12, 20, 1, true), maple); cup.position.set(P.a.x - 0.05, P.a.y - 0.03, TZ); cup.material.side = THREE.DoubleSide; scene.add(cup);
+    const stop = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.22), maple); stop.position.set(P.b.x + 0.2, P.b.y, TZ); stop.castShadow = true; scene.add(stop);
+    const stop2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.22), maple); stop2.position.set(P.d.x - 0.22, P.d.y + 0.02, TZ); stop2.castShadow = true; scene.add(stop2);
+    // spun brass dish
+    const brass = new THREE.MeshStandardMaterial({ color: '#d6a54a', metalness: 1, roughness: 0.28, side: THREE.DoubleSide });
+    const prof = []; for (let i = 0; i <= 16; i++) { const r = FUN.r1 + (FUN.r0 + 0.04 - FUN.r1) * i / 16; prof.push(new THREE.Vector2(r, FUN.bot + (r - FUN.r1) / (FUN.r0 - FUN.r1) * (FUN.rim - FUN.bot))); }
+    prof.push(new THREE.Vector2(FUN.r0 + 0.07, FUN.rim + 0.035));
+    const dish = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), brass); dish.position.set(FUN.x, 0, FZ); dish.castShadow = dish.receiveShadow = true; scene.add(dish);
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.14, 20, 1, true), brass); spout.position.set(FUN.x, FUN.bot - 0.07, FZ); scene.add(spout);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, FZ), peg); arm.position.set(FUN.x, FUN.bot, FZ / 2 - 0.1); scene.add(arm);
+    // the bell on a bracket
+    const bprof = []; for (let i = 0; i <= 14; i++) { const u = i / 14; bprof.push(new THREE.Vector2(0.004 + 0.075 * Math.sin(Math.min(1, u * 3) * Math.PI / 2) + 0.03 * u + 0.055 * Math.pow(u, 4), -u * 0.25)); }
+    bell = new THREE.Group(); bell.position.set(BELL.x, BELL.y, BELL.z); scene.add(bell);
+    const bm = new THREE.Mesh(new THREE.LatheGeometry(bprof, 40), brass); bm.position.y = -0.14; bm.castShadow = true; bell.add(bm);
+    const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.04), brass); yoke.position.y = -0.06; bell.add(yoke);
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, FZ + 0.05), peg); bracket.position.set(BELL.x, BELL.y + 0.02, FZ / 2 - 0.02); bracket.castShadow = true; scene.add(bracket);
+    for (let i = 0; i < 6; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 6, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 0.8), transparent: true, opacity: 0, depthWrite: false }));
+      ring.position.set(BELL.x, BELL.y - 0.27, BELL.z + 0.05); scene.add(ring); rings.push(ring);
+    }
+    // collection tray
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.3), maple); tray.position.set(0.3, TRAY_Y - R - 0.03, FZ - 0.08); tray.castShadow = tray.receiveShadow = true; scene.add(tray);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.03), maple); lip.position.set(0.3, TRAY_Y - R + 0.02, FZ + 0.06); scene.add(lip);
+    const tarm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, FZ), peg); tarm.position.set(0.3, TRAY_Y - R - 0.06, FZ / 2 - 0.1); scene.add(tarm);
+    // pennants on little poles
+    [['IDEA', '#d8432f', '#fff6e6', 0.02, 2.72, TZ + 0.1], ['BUILD', '#f0b429', '#2a1a0f', -0.12, 1.8, TZ + 0.1], ['TEST', '#2e8c7a', '#fff6e6', 0.42, 1.1, FZ - 0.05], ['SHIP', '#f2ede2', '#c22f20', 0.16, 0.3, FZ - 0.05]].forEach(([w, bg, fg, x, y, z], i) => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 6), peg); pole.position.set(x, y + 0.21, z); pole.castShadow = true; scene.add(pole);
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), brass); knob.position.set(x, y + 0.43, z); scene.add(knob);
+      const fl = new THREE.Group(); fl.position.set(x, y + 0.33, z); scene.add(fl);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17, 8, 1), new THREE.MeshStandardMaterial({ map: pennantTex(w, bg, fg), transparent: true, side: THREE.DoubleSide, roughness: 0.8, alphaTest: 0.5 }));
+      flag.position.x = 0.17; flag.castShadow = true; fl.add(flag); pennants.push({ fl, i });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, z), peg); base.position.set(x, y, z / 2 - 0.02); scene.add(base);
+    });
+    // glass marbles: clear shell plus a twisted coloured core
+    [['#2d5bff', '#9fd0ff'], ['#ff8a1c', '#ffe0a0'], ['#1fbf6a', '#b8ffd8']].forEach(([c, c2], i) => {
+      const g = new THREE.Group(); scene.add(g);
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 20), new THREE.MeshPhysicalMaterial({ color: c2, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.6, clearcoat: 1, envMapIntensity: 2.2, specularIntensity: 1 }));
+      shell.castShadow = true; g.add(shell);
+      const core = new THREE.Group(); g.add(core);
+      for (let k = 0; k < 3; k++) { const vane = new THREE.Mesh(new THREE.TorusGeometry(R * 0.5, R * 0.22, 8, 20, Math.PI * 1.3), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.3 })); vane.rotation.set(k * 1.1, k * 2.1, 0); core.add(vane); }
+      marbles.push({ g, core, i });
+    });
+    // key light from a high window, upper left; soft fill
+    const key = new THREE.DirectionalLight('#fff1dc', 3.6); key.position.set(-1.6, 6.0, 5.5); key.target.position.set(0, 0.8, 0);
+    key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -3.2, right: 3.2, top: 3.6, bottom: -3.6, near: 1, far: 15 });
+    key.shadow.bias = -0.0005; key.shadow.radius = 3; scene.add(key, key.target);
+    scene.add(new THREE.HemisphereLight('#c8dcff', '#3a2a1a', 2.4));
+    camera.fov = 38; camera.updateProjectionMatrix();
+  },
+  frame(t, { camera }) {
+    marbles.forEach((m) => {
+      const s = t - RELEASE[m.i], p = posAt(s, REST[m.i]);
+      m.g.position.copy(p);
+      const moving = s > 0 && s < TOTAL();
+      m.core.rotation.z = -Math.max(0, Math.min(s, TOTAL())) * 22; m.core.rotation.x = Math.max(0, Math.min(s, TOTAL())) * 7;
+    });
+    // bell swings and rings on each strike
+    let sw = 0; rings.forEach((r) => { r.material.opacity = 0; });
+    RELEASE.forEach((r0, j) => {
+      const k = t - (r0 + hitT); if (k <= 0) return;
+      sw += 0.32 * Math.sin(k * 15) * Math.exp(-k * 2.6);
+      for (let q = 0; q < 2; q++) { const kk = k - q * 0.12, ring = rings[j * 2 + q]; if (kk > 0 && kk < 0.8) { const s = 0.18 + kk * 0.85; ring.scale.setScalar(s); ring.material.opacity = (1 - kk / 0.8) * 0.9; } }
+    });
+    bell.rotation.z = -sw;
+    pennants.forEach(({ fl, i }) => { fl.rotation.y = 0.18 * Math.sin(t * 3.1 + i * 1.7); });
+    // camera rides with the lead marble (smoothed), then settles on the bell
+    const tgt = new THREE.Vector3(); let wsum = 0;
+    for (let d = -4; d <= 4; d++) { const w = 5 - Math.abs(d); tgt.addScaledVector(posAt(t + d * 0.09 - RELEASE[0], REST[0]), w); wsum += w; }
+    tgt.divideScalar(wsum);
+    tgt.x *= 0.3; tgt.y = Math.min(2.05, Math.max(0.15, tgt.y * 0.9 + 0.15));
+    const k = ease.inOut(t / 4.8);
+    camera.position.set(tgt.x + 0.45 - 0.3 * k, tgt.y + 0.45, 3.7 - 0.3 * k);
+    camera.lookAt(tgt.x, tgt.y - 0.05, 0.2);
+  },
+});
+</script></body></html>

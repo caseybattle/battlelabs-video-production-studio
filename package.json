@@ -1,0 +1,26 @@
+{
+  "name": "motion-foundry",
+  "version": "1.0.0",
+  "description": "Battle Labs Video Production Studio: Motion Foundry app, 37-style motion kit, HyperFrames and Blender hookups",
+  "main": "desktop/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "electron ."
+  },
+  "keywords": [],
+  "author": "Battle Labs (https://battlelabs.co)",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^33.2.1"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "gifenc": "^1.0.3",
+    "gsap": "^3.15.1",
+    "mp4-muxer": "^5.2.2",
+    "three": "^0.160.0",
+    "webm-muxer": "^5.1.3"
+  }
+}

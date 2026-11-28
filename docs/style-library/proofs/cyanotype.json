@@ -1,0 +1,343 @@
+{
+ "name": "Cyanotype proof",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "duration": 1.0,
+ "background": {
+  "type": "solid",
+  "color": "#e6d8bf"
+ },
+ "world": {
+  "env": "studio",
+  "envIntensity": 0.2,
+  "exposure": 1.0,
+  "floor": false,
+  "shadowSoftness": 0.5,
+  "softShadows": true,
+  "fog": false,
+  "sky": false,
+  "unrealOutput": "plate"
+ },
+ "grade": {
+  "contrast": 1.05,
+  "saturation": 1.06,
+  "temperature": 0.0,
+  "vignette": 0.05,
+  "grain": 0.012,
+  "bloom": 0,
+  "sharpen": 0.15
+ },
+ "layers": [
+  {
+   "id": "caption",
+   "type": "text",
+   "props": {
+    "text": "How it was made",
+    "font": "Inter",
+    "weight": "800",
+    "size": 56,
+    "color": "#ffffff",
+    "bg": "#e74c3c",
+    "bgOpacity": 1,
+    "bgPad": 22,
+    "bgRadius": 10,
+    "x": 0.5,
+    "y": 0.112,
+    "maxWidth": 0.84,
+    "align": "center",
+    "lineHeight": 1.0,
+    "reveal": "none",
+    "exit": "none",
+    "shadow": 0,
+    "glow": 0
+   }
+  },
+  {
+   "id": "board",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     -0.15
+    ],
+    "scale": [
+     10,
+     14,
+     0.3
+    ],
+    "color": "#e6d8bf",
+    "metalness": 0.0,
+    "roughness": 0.75,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "paper",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0.0,
+     -0.85,
+     0.005
+    ],
+    "scale": [
+     4.1,
+     7.6,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.93,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "texture": "tex/cyanotype_print.png"
+   }
+  },
+  {
+   "id": "leaf",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     -0.4,
+     1.85,
+     1.5
+    ],
+    "scale": [
+     2.3,
+     1.2,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.93,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     14,
+     -10,
+     -24
+    ],
+    "texture": "tex/cyanotype_leaf.png",
+    "opacity": 0.995
+   }
+  },
+  {
+   "id": "brasskey",
+   "type": "group",
+   "props": {
+    "position": [
+     0.8,
+     -2.45,
+     2.2
+    ],
+    "rotation": [
+     8,
+     -12,
+     12
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "bow",
+   "type": "mesh",
+   "props": {
+    "shape": "torus",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     0.38,
+     0.38,
+     0.6
+    ],
+    "color": "#d8ac52",
+    "metalness": 0.55,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "brasskey"
+   }
+  },
+  {
+   "id": "shaft",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -0.78,
+     0,
+     0
+    ],
+    "scale": [
+     1.2,
+     0.18,
+     0.09
+    ],
+    "color": "#d8ac52",
+    "metalness": 0.55,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "brasskey"
+   }
+  },
+  {
+   "id": "t1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -1.18,
+     -0.2,
+     0
+    ],
+    "scale": [
+     0.12,
+     0.25,
+     0.09
+    ],
+    "color": "#d8ac52",
+    "metalness": 0.55,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "brasskey"
+   }
+  },
+  {
+   "id": "t2",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -1.36,
+     -0.16,
+     0
+    ],
+    "scale": [
+     0.14,
+     0.2,
+     0.09
+    ],
+    "color": "#d8ac52",
+    "metalness": 0.55,
+    "roughness": 0.35,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "brasskey"
+   }
+  },
+  {
+   "id": "key",
+   "type": "light",
+   "props": {
+    "kind": "directional",
+    "intensity": 3.8,
+    "color": "#fff3e0",
+    "position": [
+     1.2,
+     2.2,
+     14.0
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "castShadow": true
+   }
+  },
+  {
+   "id": "fill",
+   "type": "light",
+   "props": {
+    "kind": "hemisphere",
+    "intensity": 0.4,
+    "color": "#f7f4ec",
+    "groundColor": "#e6d8bf",
+    "castShadow": false
+   }
+  },
+  {
+   "id": "camera",
+   "type": "camera",
+   "props": {
+    "position": [
+     0,
+     0,
+     13.0
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "fov": 36,
+    "dof": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,163 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Floating Panels</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Floating Panels (our style): a high-key, airy space of pale periwinkle to blush. Frosted-glass UI cards of our
+// own design hang at many depths with soft drop shadows; the camera dollies forward through the field while each
+// card is alive (bars grow, toggles flip, a counter runs to 14, a line chart draws, a button arms). Shallow depth
+// of field sells the distance. No device, no floor: just the interface floating in light.
+import * as THREE from 'three';
+import { clip, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const DUR = 4.8;
+const INK = '#2a2350', MUTED = 'rgba(42,35,80,0.45)';
+const ACC = ['#6c5cff', '#ff5c9a', '#18c3a8', '#ffb020'];
+let panels = [], dots = [];
+
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function card(g, w, h) {
+  g.clearRect(0, 0, w, h);
+  rr(g, 4, 4, w - 8, h - 8, 44); const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, 'rgba(255,255,255,0.93)'); gr.addColorStop(1, 'rgba(250,246,255,0.80)');
+  g.fillStyle = gr; g.fill(); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,1)'; g.stroke();
+}
+function title(g, txt, sub) {
+  g.fillStyle = INK; g.font = '800 40px Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(txt, 44, 76);
+  if (sub) { g.fillStyle = MUTED; g.font = '600 24px Arial, sans-serif'; g.fillText(sub, 44, 110); }
+}
+
+const DRAW = {
+  bars(g, w, h, t) {
+    card(g, w, h); title(g, 'Output', 'clips per day');
+    const vals = [0.35, 0.55, 0.42, 0.7, 0.62, 0.88, 1.0];
+    vals.forEach((v, i) => {
+      const k = ease.out(seg(t, 0.3 + i * 0.12, 1.1 + i * 0.12)), bh = (h - 200) * v * k, x = 50 + i * ((w - 100) / 7);
+      rr(g, x, h - 50 - bh, (w - 100) / 7 - 16, Math.max(2, bh), 12); g.fillStyle = i === 6 ? ACC[1] : ACC[0]; g.globalAlpha = i === 6 ? 1 : 0.35 + i * 0.08; g.fill(); g.globalAlpha = 1;
+    });
+  },
+  toggles(g, w, h, t) {
+    card(g, w, h); title(g, 'Pipeline');
+    ['Script', 'Visuals', 'Sound', 'Edit'].forEach((lab, i) => {
+      const y = 150 + i * 86, on = ease.inOut(seg(t, 0.8 + i * 0.4, 1.05 + i * 0.4));
+      g.fillStyle = INK; g.font = '700 32px Arial, sans-serif'; g.textAlign = 'left'; g.fillText(lab, 44, y + 12);
+      rr(g, w - 160, y - 26, 110, 56, 28); g.fillStyle = on > 0.5 ? ACC[2] : 'rgba(42,35,80,0.15)'; g.fill();
+      g.beginPath(); g.arc(w - 132 + on * 54, y + 2, 22, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
+    });
+  },
+  counter(g, w, h, t) {
+    card(g, w, h);
+    const n = Math.round(14 * ease.out(seg(t, 0.2, 1.8)));
+    g.fillStyle = ACC[0]; g.font = '900 210px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(String(n), w / 2, h * 0.62);
+    g.fillStyle = INK; g.font = '800 46px Arial, sans-serif'; g.fillText('LOOKS', w / 2, h * 0.82);
+  },
+  line(g, w, h, t) {
+    card(g, w, h); title(g, 'Reach', 'this week');
+    const k = ease.inOut(seg(t, 0.6, 2.6)), pts = [];
+    for (let i = 0; i <= 40; i++) { const u = i / 40; pts.push([50 + u * (w - 100), h - 60 - (h - 200) * (0.15 + 0.7 * u * u + 0.08 * Math.sin(u * 14))]); }
+    const m = Math.max(2, Math.floor(pts.length * k));
+    g.beginPath(); pts.slice(0, m).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.lineTo(pts[m - 1][0], h - 50); g.lineTo(pts[0][0], h - 50); g.closePath();
+    const fg = g.createLinearGradient(0, 140, 0, h); fg.addColorStop(0, 'rgba(255,92,154,0.35)'); fg.addColorStop(1, 'rgba(255,92,154,0)'); g.fillStyle = fg; g.fill();
+    g.beginPath(); pts.slice(0, m).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.strokeStyle = ACC[1]; g.lineWidth = 8; g.lineJoin = 'round'; g.stroke();
+    const [ex, ey] = pts[m - 1]; g.beginPath(); g.arc(ex, ey, 14, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 6; g.stroke();
+  },
+  ship(g, w, h, t) {
+    card(g, w, h); title(g, 'Release 14', 'ready when you are');
+    const p = ease.inOut(seg(t, 0.5, 2.8));
+    rr(g, 44, 150, w - 88, 22, 11); g.fillStyle = 'rgba(42,35,80,0.1)'; g.fill();
+    rr(g, 44, 150, (w - 88) * Math.max(0.03, p), 22, 11); g.fillStyle = ACC[3]; g.fill();
+    ['Script', 'Visuals', 'Sound'].forEach((lab, i) => {
+      const ok = ease.out(seg(t, 1.2 + i * 0.45, 1.5 + i * 0.45)), x = 44 + i * ((w - 88) / 3), y = 230;
+      rr(g, x, y, (w - 88) / 3 - 14, 120, 22); g.fillStyle = 'rgba(42,35,80,0.06)'; g.fill();
+      g.beginPath(); g.arc(x + 40, y + 42, 20, 0, Math.PI * 2); g.fillStyle = ok > 0.5 ? ACC[2] : 'rgba(42,35,80,0.15)'; g.fill();
+      if (ok > 0.5) { g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(x + 30, y + 42); g.lineTo(x + 38, y + 50); g.lineTo(x + 52, y + 33); g.stroke(); }
+      g.fillStyle = INK; g.font = '700 26px Arial, sans-serif'; g.textAlign = 'left'; g.fillText(lab, x + 22, y + 98);
+    });
+    const armed = ease.out(seg(t, 2.8, 3.2));
+    rr(g, 44, h - 140, w - 88, 96, 48); g.fillStyle = armed > 0 ? ACC[0] : 'rgba(42,35,80,0.12)'; g.globalAlpha = 0.4 + 0.6 * armed; g.fill(); g.globalAlpha = 1;
+    g.fillStyle = armed > 0.5 ? '#fff' : MUTED; g.font = '900 44px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('SHIP IT', w / 2, h - 76);
+  },
+  swatch(g, w, h, t) {
+    card(g, w, h); title(g, 'Palette');
+    ['#6c5cff', '#ff5c9a', '#18c3a8', '#ffb020', '#2a2350'].forEach((c, i) => {
+      const k = ease.out(seg(t, 0.5 + i * 0.15, 1.1 + i * 0.15));
+      g.beginPath(); g.arc(80 + i * ((w - 120) / 5), h * 0.62, 44 * k + 0.1, 0, Math.PI * 2); g.fillStyle = c; g.fill();
+    });
+  },
+  track(g, w, h, t) {
+    card(g, w, h); title(g, 'Timeline');
+    const head = 44 + (w - 88) * ease.inOut(seg(t, 0.2, 4.6));
+    [[0.0, 0.45, 0], [0.4, 0.8, 1], [0.15, 0.6, 2], [0.55, 1.0, 3]].forEach(([a, b, c], i) => {
+      rr(g, 44 + (w - 88) * a, 140 + i * 50, (w - 88) * (b - a), 34, 10); g.fillStyle = ACC[c]; g.globalAlpha = 0.85; g.fill(); g.globalAlpha = 1;
+    });
+    g.fillStyle = INK; g.fillRect(head - 2, 126, 4, 220);
+  },
+};
+
+function shadowTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
+  g.filter = 'blur(18px)'; g.fillStyle = 'rgba(70,50,140,0.55)'; rr(g, 40, 40, 176, 176, 30); g.fill();
+  return new THREE.CanvasTexture(c);
+}
+
+clip({
+  duration: DUR,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMapping = THREE.NoToneMapping;
+    const bc = document.createElement('canvas'); bc.width = 360; bc.height = 640; const bg = bc.getContext('2d');
+    const lg = bg.createLinearGradient(0, 0, 120, 640); lg.addColorStop(0, '#c9d2ff'); lg.addColorStop(0.55, '#ece4ff'); lg.addColorStop(1, '#ffd9e8');
+    bg.fillStyle = lg; bg.fillRect(0, 0, 360, 640);
+    const glow = bg.createRadialGradient(250, 210, 10, 250, 210, 260); glow.addColorStop(0, 'rgba(255,255,255,0.8)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); bg.fillStyle = glow; bg.fillRect(0, 0, 360, 640);
+    const bt = new THREE.CanvasTexture(bc); bt.colorSpace = THREE.SRGBColorSpace; scene.background = bt;
+    const sh = shadowTex();
+    // [kind, x, y, z, width, height(px ratio), slide dir]
+    const layout = [
+      ['toggles', 0.95, -1.2, 10.6, 1.5, 1.1, -1], ['bars', -1.0, -1.7, 9.0, 1.6, 0.9, 1],
+      ['counter', -0.75, 1.15, 7.4, 1.5, 1.0, 1], ['line', 1.05, 1.5, 6.0, 1.6, 0.85, -1],
+      ['track', 1.15, -0.75, 4.7, 1.6, 0.82, -1], ['swatch', -1.15, 0.45, 3.7, 1.4, 0.62, 1],
+      ['ship', 0.0, -0.05, -2.6, 1.9, 0.9, 0], ['counter2', -1.7, 2.3, -5.2, 1.6, 0.9, 1], ['line2', 1.8, -2.4, -6.4, 1.7, 0.85, -1],
+    ];
+    layout.forEach(([kind, x, y, z, w, ar, dir], i) => {
+      const cw = 640, ch = Math.round(640 * ar);
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const out = document.createElement('canvas'); out.width = cw; out.height = ch;
+      const tex = new THREE.CanvasTexture(out); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+      const grp = new THREE.Group(); grp.position.set(x, y, z); scene.add(grp);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * ar), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+      m.renderOrder = (20 - i) * 2 + 1; grp.add(m);
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.25, w * ar * 1.3), new THREE.MeshBasicMaterial({ map: sh, transparent: true, depthWrite: false, opacity: 0.85 }));
+      s.position.set(0.12, -0.18, -0.3); s.renderOrder = (20 - i) * 2; grp.add(s);
+      grp.rotation.y = -x * 0.08; grp.rotation.x = y * 0.03;
+      panels.push({ grp, c, out, tex, kind: kind === 'counter2' ? 'bars' : kind === 'line2' ? 'line' : kind, x, y, dir, t0: i * 0.07 });
+    });
+    // soft floating light dots for depth
+    for (let i = 0; i < 26; i++) {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+      const col = ['255,255,255', '255,180,210', '180,170,255'][i % 3];
+      const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, `rgba(${col},0.9)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.8 }));
+      sp.position.set((rand(i) - 0.5) * 7, (rand(i + 50) - 0.5) * 9, 10 - rand(i + 99) * 18); sp.scale.setScalar(0.15 + rand(i + 7) * 0.35);
+      scene.add(sp); dots.push({ sp, y0: sp.position.y, ph: rand(i + 3) * 6 });
+    }
+    camera.fov = 50; camera.updateProjectionMatrix();
+  },
+  frame(t, { camera }) {
+    const k = ease.inOut(seg(t, 0, DUR));
+    const cz = 16.5 - 13.2 * k;
+    camera.position.set(0.35 * Math.sin(t * 0.6), 0.2 - 0.3 * k, cz); camera.lookAt(0.1 * Math.sin(t * 0.6), 0.2 - 0.45 * k, cz - 10);
+    camera.rotation.z = -0.03 + 0.05 * k;
+    // depth of field, done per card: blur each card by how far it sits from the focus distance
+    const focus = 4.6 + (cz + 2.6 - 4.6) * ease.inOut(seg(t, 2.4, 3.8));
+    panels.forEach((p, i) => {
+      const local = t - p.t0;
+      p.grp.position.x = p.x + p.dir * (0.35 - 0.7 * ease.inOut(seg(t, 0, DUR))) * 0.6;
+      p.grp.position.y = p.y + 0.06 * Math.sin(t * 1.4 + i);
+      const g = p.c.getContext('2d'); DRAW[p.kind](g, p.c.width, p.c.height, Math.max(0, local + (i > 3 && p.kind !== 'ship' ? 0.5 : 0)));
+      const dist = cz - p.grp.position.z, blur = Math.min(16, Math.abs(dist - focus) * 2.4 * (dist < focus ? 1.6 : 1));
+      const o = p.out.getContext('2d'); o.clearRect(0, 0, p.out.width, p.out.height); o.filter = blur > 0.4 ? `blur(${blur.toFixed(1)}px)` : 'none'; o.drawImage(p.c, 0, 0); o.filter = 'none';
+      p.tex.needsUpdate = true;
+    });
+    dots.forEach((d) => { d.sp.position.y = d.y0 + 0.15 * Math.sin(t * 0.9 + d.ph); });
+  },
+});
+</script></body></html>

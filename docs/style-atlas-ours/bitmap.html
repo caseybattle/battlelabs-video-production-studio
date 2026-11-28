@@ -1,0 +1,174 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Bitmap</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Bitmap (our style): a lit 3D desk rendered at 180 x 320, then every tone is rebuilt from just two inks with an
+// 8 x 8 ordered dither and blown up with hard 4 px pixels. A flip calendar counts down the days while an alarm
+// clock races; on GO the clock rings and big pixel lettering flashes SHIP IT!
+import * as THREE from 'three';
+import { clip, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const LW = 180, LH = 320;
+const PAPER = [0.945, 0.894, 0.765], INK = [0.118, 0.106, 0.227];
+let rtLow, quadMat, quadScene, quadCam, overlay, ovTex, pageStill, pageFlip, numTexes = [], hourH, minH, clock, clockBody;
+
+// 5 x 7 pixel font (ours)
+const FONT = {
+  A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'], D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'], F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+  G: ['01111', '10000', '10000', '10111', '10001', '10001', '01111'], H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+  I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'], L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'], P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'], T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+  Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'], '!': ['00100', '00100', '00100', '00100', '00100', '00000', '00100'],
+  ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
+  0: ['01110', '10001', '10011', '10101', '11001', '10001', '01110'], 1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  2: ['01110', '10001', '00001', '00110', '01000', '10000', '11111'], 3: ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+  4: ['00010', '00110', '01010', '10010', '11111', '00010', '00010'], 5: ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'], N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+};
+function pixText(g, text, x, y, s, color) {
+  g.fillStyle = color; x = Math.round(x); y = Math.round(y);
+  [...text].forEach((ch, k) => { const gl = FONT[ch] || FONT[' ']; gl.forEach((row, r) => [...row].forEach((b, c) => { if (b === '1') g.fillRect(x + (k * 6 + c) * s, y + r * s, s, s); })); });
+}
+const textW = (text, s) => (text.length * 6 - 1) * s;
+
+const FRAG = `
+precision highp float; uniform sampler2D tLow, tOv; uniform vec2 low; uniform vec3 paper, ink; uniform float inv; varying vec2 vUv;
+float b2(vec2 a){ a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
+float b4(vec2 a){ return b2(0.5 * a) * 0.25 + b2(a); }
+float b8(vec2 a){ return b4(0.5 * a) * 0.25 + b2(a); }
+void main(){
+  vec2 cell = floor(vUv * low); vec2 uv = (cell + 0.5) / low;
+  vec3 c = texture2D(tLow, uv).rgb;
+  float L = dot(pow(max(c, 0.0), vec3(1.0 / 2.2)), vec3(0.299, 0.587, 0.114));
+  L = clamp((L - 0.06) * 1.18, 0.0, 1.0);
+  float on = step(b8(cell) + 0.5 / 64.0, L);          // 1 = paper, 0 = ink
+  vec4 ov = texture2D(tOv, uv);
+  if (ov.a > 0.5) on = ov.r > 0.5 ? 1.0 : 0.0;          // lettering and ring marks are solid, never dithered
+  on = mix(on, 1.0 - on, inv);
+  gl_FragColor = vec4(mix(ink, paper, on), 1.0);
+}`;
+
+function pageTex(label) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);
+  if (label.length <= 2 && /\d/.test(label)) { pixText(g, label, (128 - textW(label, 9)) / 2, 30, 9, '#000000'); }
+  else { pixText(g, label, (128 - textW(label, 9)) / 2, 30, 9, '#000000'); }
+  const sub = label === 'GO' ? 'TODAY' : label === '1' ? 'DAY' : 'DAYS'; pixText(g, sub, (128 - textW(sub, 3)) / 2, 104, 3, '#000000');
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  return t;
+}
+
+clip({
+  duration: 4.5,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMapping = THREE.NoToneMapping;
+    scene.background = new THREE.Color('#202020');
+    const std = (c, r = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+    // desk and wall
+    const desk = new THREE.Mesh(new THREE.PlaneGeometry(20, 12), std('#c4b49c', 0.8)); desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; scene.add(desk);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(20, 12), std('#6e6e6e', 0.95)); wall.position.set(0, 6, -2.4); wall.receiveShadow = true; scene.add(wall);
+    // flip calendar: wedge base, a stack of pages, two rings
+    const cal = new THREE.Group(); cal.position.set(-0.4, 0, 0.45); cal.rotation.y = 0.25; scene.add(cal);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.18, 0.75), std('#3a3a3a')); base.position.y = 0.09; cal.add(base);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.4, 0.08), std('#4a4a4a')); back.position.set(0, 0.85, -0.18); back.rotation.x = -0.18; cal.add(back);
+    const pg = new THREE.Group(); pg.position.set(0, 1.5, -0.08); pg.rotation.x = -0.18; cal.add(pg);  // hinge line at the top of the pages
+    const labels = ['5', '4', '3', '2', '1', 'GO'];
+    labels.forEach((l) => numTexes.push(pageTex(l)));
+    const pgGeo = new THREE.PlaneGeometry(1.3, 1.3); pgGeo.translate(0, -0.65, 0);
+    const pageMat = new THREE.MeshStandardMaterial({ map: numTexes[0], roughness: 0.9, emissive: '#ffffff', emissiveMap: numTexes[0], emissiveIntensity: 0.45 });
+    pageStill = new THREE.Mesh(pgGeo, pageMat); pageStill.position.z = 0.02; pageStill.receiveShadow = true; pg.add(pageStill);
+    pageFlip = new THREE.Group(); pageFlip.position.z = 0.04; pg.add(pageFlip);
+    const ff = new THREE.Mesh(pgGeo, new THREE.MeshStandardMaterial({ map: numTexes[0], roughness: 0.9, emissive: '#ffffff', emissiveMap: numTexes[0], emissiveIntensity: 0.45 })); ff.castShadow = true; pageFlip.add(ff);
+    const fb = new THREE.Mesh(pgGeo, std('#e8e8e8', 0.9)); fb.rotation.y = Math.PI; fb.position.z = -0.002; pageFlip.add(fb);
+    pageFlip.userData.front = ff;
+    const stack = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 0.06), std('#d8d8d8')); stack.position.set(0, -0.65, -0.02); stack.castShadow = true; pg.add(stack);
+    [-0.4, 0.4].forEach((x) => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 8, 20), std('#222222', 0.3)); r.position.set(x, 0.02, 0.0); r.rotation.y = Math.PI / 2; pg.add(r); });
+    cal.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    // alarm clock behind, to the right
+    clock = new THREE.Group(); clock.position.set(0.68, 0, -0.25); clock.rotation.y = -0.4; clock.scale.setScalar(0.72); scene.add(clock);
+    clockBody = new THREE.Group(); clockBody.position.y = 0.95; clock.add(clockBody);
+    const bodyMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.42, 40).rotateX(Math.PI / 2), std('#5a5a5a', 0.35)); clockBody.add(bodyMesh);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.6, 40), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, emissive: '#ffffff', emissiveIntensity: 0.5 })); face.position.z = 0.215; clockBody.add(face);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.06, 10, 40), std('#2a2a2a', 0.3)); rim.position.z = 0.22; clockBody.add(rim);
+    for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(i % 3 ? 0.04 : 0.07, i % 3 ? 0.09 : 0.15, 0.02), std('#111111')); const a = i / 12 * Math.PI * 2; m.position.set(Math.sin(a) * 0.5, Math.cos(a) * 0.5, 0.225); m.rotation.z = -a; clockBody.add(m); }
+    hourH = new THREE.Group(); hourH.position.z = 0.235; clockBody.add(hourH);
+    const hh = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.32, 0.02), std('#111111')); hh.position.y = 0.14; hourH.add(hh);
+    minH = new THREE.Group(); minH.position.z = 0.245; clockBody.add(minH);
+    const mh = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.02), std('#111111')); mh.position.y = 0.22; minH.add(mh);
+    [-1, 1].forEach((s) => {
+      const bell = new THREE.Mesh(new THREE.SphereGeometry(0.26, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), std('#6a6a6a', 0.25)); bell.position.set(s * 0.42, 0.68, 0); bell.rotation.z = -s * 0.5; clockBody.add(bell);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.35, 8), std('#2a2a2a')); leg.position.set(s * 0.42, -0.72, 0); leg.rotation.z = s * 0.4; clockBody.add(leg);
+    });
+    const ham = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.06), std('#2a2a2a')); ham.position.set(0, 0.82, 0); clockBody.add(ham);
+    clock.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    // a pencil and a mug for extra tone
+    const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 6).rotateZ(Math.PI / 2), std('#bbbbbb', 0.6)); pencil.position.set(0.55, 0.05, 1.15); pencil.rotation.y = -0.5; pencil.castShadow = true; scene.add(pencil);
+    // desk lamp light: a warm cone from the upper left, plus a faint fill
+    const lamp = new THREE.SpotLight('#ffffff', 60, 16, 0.7, 0.85, 1.6); lamp.position.set(-2.6, 4.4, 2.4); lamp.target.position.set(0.1, 0.9, -0.8);
+    lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -0.0008; scene.add(lamp, lamp.target);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#444444', 0.18));
+    camera.fov = 40; camera.updateProjectionMatrix();
+    rtLow = new THREE.WebGLRenderTarget(LW, LH, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    overlay = document.createElement('canvas'); overlay.width = LW; overlay.height = LH;
+    ovTex = new THREE.CanvasTexture(overlay); ovTex.magFilter = ovTex.minFilter = THREE.NearestFilter; ovTex.generateMipmaps = false; ovTex.colorSpace = THREE.NoColorSpace;
+    quadMat = new THREE.ShaderMaterial({ uniforms: { tLow: { value: rtLow.texture }, tOv: { value: ovTex }, low: { value: new THREE.Vector2(LW, LH) },
+      paper: { value: new THREE.Vector3(...PAPER) }, ink: { value: new THREE.Vector3(...INK) }, inv: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FRAG });
+    quadScene = new THREE.Scene(); quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), quadMat));
+    quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    ctx.composer = { render: () => {
+      renderer.setRenderTarget(rtLow); renderer.render(scene, camera);
+      renderer.setRenderTarget(null); renderer.render(quadScene, quadCam);
+    } };
+  },
+  frame(t, { camera }) {
+    const k = ease.inOut(t / 4.5);
+    camera.position.set(-0.75 + 0.55 * k, 2.0 - 0.15 * k, 6.7 - 0.6 * k);
+    camera.lookAt(0.05, 1.05, -0.1);
+    // calendar flips: at each flip time the top page swings over the hinge
+    const flips = [0.55, 1.25, 1.95, 2.65, 3.35];
+    let idx = 0; flips.forEach((f) => { if (t >= f + 0.32) idx++; });
+    let flipping = -1; flips.forEach((f, i) => { if (t >= f && t < f + 0.32) flipping = i; });
+    if (flipping >= 0) {
+      const u = ease.inOut(seg(t, flips[flipping], flips[flipping] + 0.32));
+      pageStill.material.map = pageStill.material.emissiveMap = numTexes[flipping + 1];
+      pageFlip.userData.front.material.map = pageFlip.userData.front.material.emissiveMap = numTexes[flipping];
+      pageFlip.visible = true; pageFlip.rotation.x = -u * Math.PI * 0.92;
+    } else {
+      pageStill.material.map = pageStill.material.emissiveMap = numTexes[Math.min(idx, 5)]; pageFlip.visible = false;
+    }
+    // clock races, then rings
+    const ring = seg(t, 3.5, 3.6);
+    const tm = Math.min(t, 3.5) * 2.6;
+    minH.rotation.z = -tm * Math.PI * 2; hourH.rotation.z = -tm * Math.PI * 2 / 12 - 0.5;
+    clockBody.rotation.z = ring > 0 ? 0.07 * Math.sin(t * 70) : 0; clockBody.position.y = 0.95 + (ring > 0 ? 0.02 * Math.abs(Math.sin(t * 55)) : 0);
+    // lettering overlay in the low-res frame
+    const g = overlay.getContext('2d'); g.clearRect(0, 0, LW, LH);
+    const done = t >= 3.5;
+    if (!done) {
+      const line = 'DAYS LEFT', s = 3, w = textW(line, s);
+      g.fillStyle = '#ffffff'; g.fillRect((LW - w) / 2 - 6, 14, w + 12, 7 * s + 10);
+      pixText(g, line, (LW - w) / 2, 19, s, '#000000');
+    } else {
+      const blink = Math.floor((t - 3.5) * 6) % 2 === 0;
+      ['SHIP', 'IT!'].forEach((line, i) => {
+        const s = 6, w = textW(line, s), y = 12 + i * 52;
+        g.fillStyle = blink ? '#000000' : '#ffffff'; g.fillRect((LW - w) / 2 - 6, y - 5, w + 12, 7 * s + 10);
+        pixText(g, line, (LW - w) / 2, y, s, blink ? '#ffffff' : '#000000');
+      });
+      // ring marks beside the bells
+      camera.updateMatrixWorld(); clock.updateMatrixWorld(true);
+      const p = new THREE.Vector3(0, 0.75, 0); clockBody.localToWorld(p); p.project(camera);
+      const bx = (p.x * 0.5 + 0.5) * LW, by = (0.5 - p.y * 0.5) * LH;
+      const ph = Math.floor((t - 3.5) * 10) % 2;
+      g.fillStyle = '#ffffff';
+      [-1, 1].forEach((sd) => { for (let a = 0; a < 3; a++) { const r = 26 + a * 6 + ph * 3; const ang = (-0.5 + a * 0.5) * 0.6; g.fillRect(Math.round(bx + sd * r * Math.cos(ang)), Math.round(by - r * Math.sin(ang) * 0.8), 4, 2); g.fillRect(Math.round(bx + sd * (r + 3) * Math.cos(ang)), Math.round(by - (r + 3) * Math.sin(ang) * 0.8), 2, 4); } });
+    }
+    ovTex.needsUpdate = true;
+    quadMat.uniforms.inv.value = 0;
+  },
+});
+</script></body></html>

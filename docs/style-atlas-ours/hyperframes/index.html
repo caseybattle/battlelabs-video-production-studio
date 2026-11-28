@@ -1,0 +1,129 @@
+<!doctype html>
+<html data-composition-variables='[
+  {"id":"style1","type":"string","label":"Scene 1 style (kit slug)","default":"oil-study"},
+  {"id":"head1","type":"string","label":"Scene 1 headline","default":"ONE IDEA"},
+  {"id":"sub1","type":"string","label":"Scene 1 line","default":"painted in code"},
+  {"id":"style2","type":"string","label":"Scene 2 style (kit slug)","default":"tabletop-world"},
+  {"id":"head2","type":"string","label":"Scene 2 headline","default":"A WHOLE WORLD"},
+  {"id":"sub2","type":"string","label":"Scene 2 line","default":"built from one file"},
+  {"id":"style3","type":"string","label":"Scene 3 style (kit slug)","default":"facet"},
+  {"id":"head3","type":"string","label":"Scene 3 headline","default":"37 LOOKS"},
+  {"id":"sub3","type":"string","label":"Scene 3 line","default":"battlelabs.co"}
+]'>
+<head>
+<meta charset="utf-8">
+<script>
+  // Render gate: the HyperFrames engine starts capturing once window.__hf reports a duration. Hold that at 0
+  // until every scene's 3D style page has finished its setup, so no worker captures a blank style frame.
+  // Falls through after ~450 readiness polls (about 45 s) so a broken style cannot hang a render.
+  (function () {
+    var real = window.__hf, polls = 0;
+    var ready = function () { return window.__stylesReady === true || ++polls > 450; };
+    var wrap = function (o) { return o && new Proxy(o, { get: function (tg, k) { return k === 'duration' && !ready() ? 0 : Reflect.get(tg, k); } }); };
+    Object.defineProperty(window, '__hf', { configurable: true, get: function () { return wrap(real); }, set: function (v) { real = v; } });
+  })();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+  html, body { margin: 0; background: #fffaf2; }
+  [data-composition-id="style-scenes"] { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #fffaf2; }
+  .scene { position: absolute; inset: 0; overflow: hidden; }
+  #sc1 { z-index: 1; } #sc2 { z-index: 2; } #sc3 { z-index: 3; }
+  .style { position: absolute; inset: 0; width: 1080px; height: 1920px; border: 0; display: block; pointer-events: none; }
+  .scene-content {
+    position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 18px;
+    width: 100%; height: 100%; padding: 150px 84px 0; box-sizing: border-box;
+  }
+  .label {
+    font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 26px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #060e1a; text-shadow: 0 0 16px #fffaf2, 0 0 6px #fffaf2, 0 0 2px #fffaf2;
+  }
+  .head {
+    font-family: 'League Gothic', sans-serif; font-weight: 400; font-size: 240px; line-height: 0.88; letter-spacing: 0.01em;
+    color: #060e1a; margin: 0; max-width: 912px;
+    text-shadow: 0 0 34px rgba(255,250,242,0.95), 0 0 10px rgba(255,250,242,0.9);
+  }
+  .sub {
+    font-family: 'Playfair Display', serif; font-style: italic; font-weight: 600; font-size: 64px; color: #e74c3c; margin: 0;
+    text-shadow: 0 0 22px rgba(255,250,242,0.95), 0 0 6px rgba(255,250,242,0.9);
+  }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="style-scenes" data-start="0" data-duration="12.6" data-width="1080" data-height="1920" data-fps="30">
+
+  <div id="sc1" class="scene clip" data-start="0" data-duration="4.6" data-track-index="1">
+    <iframe id="f1" class="style" title="style 1"></iframe>
+    <div class="scene-content"><div class="label" id="l1"></div><h1 class="head" id="h1"></h1><p class="sub" id="p1"></p></div>
+  </div>
+
+  <div id="sc2" class="scene clip" data-start="4.2" data-duration="4.6" data-track-index="2">
+    <iframe id="f2" class="style" title="style 2"></iframe>
+    <div class="scene-content"><div class="label" id="l2"></div><h1 class="head" id="h2"></h1><p class="sub" id="p2"></p></div>
+  </div>
+
+  <div id="sc3" class="scene clip" data-start="8.4" data-duration="4.2" data-track-index="1">
+    <iframe id="f3" class="style" title="style 3"></iframe>
+    <div class="scene-content"><div class="label" id="l3"></div><h1 class="head" id="h3"></h1><p class="sub" id="p3"></p></div>
+  </div>
+
+  <script>
+    // Live bridge: each scene hosts one kit style page (styles/<slug>.html, synced by sync-styles.mjs).
+    // Every style page exposes window.__mf = { duration, ready, seek(t) } and draws synchronously, so we
+    // seek it to the scene's local time whenever the HyperFrames clock moves.
+    const V = (window.__hyperframes && window.__hyperframes.getVariables) ? window.__hyperframes.getVariables() : {};
+    const pick = (k, d) => (V[k] != null && V[k] !== '' ? String(V[k]) : d);
+    const SCENES = [
+      { n: 1, start: 0.0, dur: 4.6, slug: pick('style1', 'oil-study'), head: pick('head1', 'ONE IDEA'), sub: pick('sub1', 'painted in code') },
+      { n: 2, start: 4.2, dur: 4.6, slug: pick('style2', 'tabletop-world'), head: pick('head2', 'A WHOLE WORLD'), sub: pick('sub2', 'built from one file') },
+      { n: 3, start: 8.4, dur: 4.2, slug: pick('style3', 'facet'), head: pick('head3', '37 LOOKS'), sub: pick('sub3', 'battlelabs.co') },
+    ];
+    SCENES.forEach((s) => {
+      s.frame = document.getElementById('f' + s.n);
+      s.frame.src = 'styles/' + s.slug.replace(/[^a-z0-9-]/g, '') + '.html?w=1080&h=1920';
+      s.ok = false; s.last = -1;
+      s.frame.addEventListener('load', () => {
+        const mf = s.frame.contentWindow && s.frame.contentWindow.__mf;
+        if (mf && mf.ready) mf.ready.then(() => { s.ok = true; s.last = -1; drive(lastT); window.__stylesReady = SCENES.every((x) => x.ok); });
+      });
+      document.getElementById('l' + s.n).textContent = String(s.n).padStart(2, '0') + ' / ' + s.slug.replace(/-/g, ' ');
+      document.getElementById('h' + s.n).textContent = s.head;
+      document.getElementById('p' + s.n).textContent = s.sub;
+    });
+    let lastT = 0;
+    function drive(t) {
+      lastT = t;
+      for (const s of SCENES) {
+        const lt = t - s.start;
+        if (!s.ok || lt < -0.05 || lt > s.dur + 0.05) continue;
+        const mf = s.frame.contentWindow.__mf;
+        const st = Math.max(0, Math.min(mf.duration, lt));
+        if (st !== s.last) { mf.seek(st); s.last = st; }
+      }
+    }
+    window.addEventListener('hf-seek', (e) => drive(e.detail.time));   // render engine clock
+
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    const clock = { t: 0 };
+    tl.to(clock, { t: 12.6, duration: 12.6, ease: 'none', onUpdate: () => drive(tl.time()) }, 0); // preview clock
+
+    // Scene 1 entrances
+    tl.from('#l1', { opacity: 0, duration: 0.5, ease: 'power2.out' }, 0.2);
+    tl.from('#h1', { y: 90, opacity: 0, duration: 0.8, ease: 'expo.out' }, 0.35);
+    tl.from('#p1', { x: -60, opacity: 0, duration: 0.6, ease: 'power3.out' }, 0.75);
+    // Crossfade into scene 2, then its entrances
+    tl.from('#sc2', { opacity: 0, duration: 0.4, ease: 'power1.inOut' }, 4.2);
+    tl.from('#l2', { opacity: 0, duration: 0.45, ease: 'power2.out' }, 4.5);
+    tl.from('#h2', { y: 90, opacity: 0, duration: 0.8, ease: 'expo.out' }, 4.6);
+    tl.from('#p2', { x: -60, opacity: 0, duration: 0.6, ease: 'back.out(1.6)' }, 5.0);
+    // Crossfade into scene 3 (final), then its entrances
+    tl.from('#sc3', { opacity: 0, duration: 0.4, ease: 'power1.inOut' }, 8.4);
+    tl.from('#l3', { opacity: 0, duration: 0.45, ease: 'power2.out' }, 8.7);
+    tl.from('#h3', { scale: 0.86, opacity: 0, duration: 0.7, ease: 'expo.out', transformOrigin: '0% 100%' }, 8.8);
+    tl.from('#p3', { x: -60, opacity: 0, duration: 0.6, ease: 'power3.out' }, 9.25);
+    window.__timelines['style-scenes'] = tl;
+  </script>
+</div>
+</body>
+</html>

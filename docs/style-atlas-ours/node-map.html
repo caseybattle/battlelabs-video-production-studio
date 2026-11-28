@@ -1,0 +1,119 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Node Map</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Node Map (our style): a network built as a wall piece. Glazed porcelain tokens hand-painted in cobalt sit in
+// brass rings on a Prussian-blue plaster wall, joined by thin brass rods. Gallery spots rake down from above so
+// every rod throws a shadow. Glowing beads run the rods outward from the first token; each token lights amber
+// from within as a bead arrives, then a second wave follows.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const NODES = [
+  [0.0, 3.0, 'IDEA'], [-1.35, 2.05, '*'], [1.3, 1.95, 'NOTE'], [-0.15, 1.05, 'CODE'], [-1.6, 0.15, '^'], [1.45, 0.35, 'TEST'],
+  [0.1, -0.65, 'BUILD'], [-1.3, -1.55, '+'], [1.35, -1.45, '>'], [0.0, -2.55, 'SHIP'], [-1.55, -3.0, '='], [1.55, -3.1, '#'],
+];
+const EDGES = [[0, 1], [0, 2], [1, 3], [2, 3], [1, 4], [2, 5], [3, 6], [4, 6], [5, 6], [4, 7], [5, 8], [6, 9], [7, 9], [8, 9], [7, 10], [8, 11], [3, 5]];
+const SPEED = 2.0, WAVES = [0.25, 2.7], TZ = 0.24, RZ = 0.13, TR = 0.36;
+let tokens = [], beads = [], arrive = [], halos = [];
+
+function tokenTex(label) {
+  return canvasTex(256, 256, (g, w, h) => {
+    const grd = g.createRadialGradient(w * 0.42, h * 0.38, 10, w / 2, h / 2, w * 0.55); grd.addColorStop(0, '#ffffff'); grd.addColorStop(1, '#e6ebf0');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#1f3f9e'; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, h / 2, w * 0.42, 0, 7); g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.arc(w / 2, h / 2, w * 0.38, 0, 7); g.stroke();
+    g.fillStyle = '#1f3f9e'; g.strokeStyle = '#1f3f9e'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (label.length > 1) { let fs = 66; g.font = `900 ${fs}px Georgia, "Times New Roman", serif`; while (g.measureText(label).width > w * 0.66) { fs -= 4; g.font = `900 ${fs}px Georgia, serif`; } g.fillText(label, w / 2, h / 2 + 4); }
+    else if (label === '*') { g.lineWidth = 12; g.lineCap = 'round'; for (let k = 0; k < 4; k++) { g.save(); g.translate(w / 2, h / 2); g.rotate(k * Math.PI / 4); g.beginPath(); g.moveTo(-50, 0); g.lineTo(50, 0); g.stroke(); g.restore(); } }
+    else if (label === '^') { g.beginPath(); g.moveTo(w / 2, h / 2 - 50); g.lineTo(w / 2 + 50, h / 2 + 38); g.lineTo(w / 2 - 50, h / 2 + 38); g.closePath(); g.fill(); }
+    else if (label === '#') { g.fillRect(w / 2 - 42, h / 2 - 42, 84, 84); g.fillStyle = '#ffffff'; g.fillRect(w / 2 - 26, h / 2 - 26, 52, 52); }
+    else if (label === '+') { g.fillRect(w / 2 - 8, h / 2 - 50, 16, 100); g.fillRect(w / 2 - 50, h / 2 - 8, 100, 16); }
+    else if (label === '>') { g.lineWidth = 14; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w / 2 - 30, h / 2 - 45); g.lineTo(w / 2 + 30, h / 2); g.lineTo(w / 2 - 30, h / 2 + 45); g.stroke(); }
+    else if (label === '=') { g.fillRect(w / 2 - 50, h / 2 - 26, 100, 14); g.fillRect(w / 2 - 50, h / 2 + 12, 100, 14); }
+  });
+}
+
+clip({
+  duration: 4.8,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.05;
+    scene.background = new THREE.Color('#0c1626');
+    // arrival times by shortest path from token 0 (signal travel at SPEED)
+    const len = (a, b) => Math.hypot(NODES[a][0] - NODES[b][0], NODES[a][1] - NODES[b][1]);
+    arrive = NODES.map(() => Infinity); arrive[0] = 0;
+    for (let it = 0; it < NODES.length; it++) EDGES.forEach(([a, b]) => { const d = len(a, b) / SPEED; arrive[b] = Math.min(arrive[b], arrive[a] + d); arrive[a] = Math.min(arrive[a], arrive[b] + d); });
+    // environment for glaze and brass: warm gallery
+    const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.background = new THREE.Color('#1a2436');
+    [[0, 6, 3, '#fff0d0', 6, 2], [-5, 2, 4, '#8aa6d8', 3, 4]].forEach(([x, y, z, c, w, h]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); });
+    scene.environment = pm.fromScene(es, 0.03).texture;
+    // Prussian-blue plaster wall
+    const plaster = canvasTex(1024, 1024, (g, w, h) => {
+      g.fillStyle = '#20406a'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2600; i++) { const a = rand(i) * 0.07; g.strokeStyle = rand(i + 1) > 0.5 ? `rgba(10,25,50,${a})` : `rgba(90,130,180,${a})`; g.lineWidth = 6 + rand(i + 2) * 20; const x = rand(i * 3.1) * w, y = rand(i * 5.7) * h, an = rand(i * 2.3) * 6.28; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * 60, y + Math.sin(an) * 60); g.stroke(); }
+    }, { repeat: [2, 3] });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(16, 22), new THREE.MeshStandardMaterial({ map: plaster, roughness: 0.95 })); wall.receiveShadow = true; scene.add(wall);
+    const brass = new THREE.MeshStandardMaterial({ color: '#d9a94e', metalness: 1, roughness: 0.26 });
+    // rods with little wall pins at their midpoints
+    EDGES.forEach(([a, b]) => {
+      const A = new THREE.Vector3(NODES[a][0], NODES[a][1], RZ), B = new THREE.Vector3(NODES[b][0], NODES[b][1], RZ);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, A.distanceTo(B), 8), brass);
+      rod.position.copy(A).lerp(B, 0.5); rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); rod.castShadow = true; scene.add(rod);
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, RZ, 6), brass); pin.rotation.x = Math.PI / 2; pin.position.set(rod.position.x, rod.position.y, RZ / 2); pin.castShadow = true; scene.add(pin);
+      // a bead per edge per wave
+      WAVES.forEach((w0) => {
+        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(4.0, 2.6, 1.0) }));
+        scene.add(bead); const from = arrive[a] <= arrive[b] ? a : b, to = from === a ? b : a;
+        beads.push({ bead, A: from === a ? A : B, B: from === a ? B : A, t0: w0 + arrive[from], d: A.distanceTo(B) / SPEED });
+      });
+    });
+    // tokens: porcelain disc in a brass ring, painted face, halo on the wall behind
+    const haloTex = canvasTex(256, 256, (g, w, h) => { const grd = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); grd.addColorStop(0, 'rgba(255,190,110,1)'); grd.addColorStop(0.35, 'rgba(255,150,60,0.45)'); grd.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = grd; g.fillRect(0, 0, w, h); });
+    NODES.forEach(([x, y, label], i) => {
+      const ft = tokenTex(label); ft.center.set(0.5, 0.5); ft.rotation = Math.PI / 2;
+      const face = new THREE.MeshPhysicalMaterial({ map: ft, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, emissive: '#ff9a3c', emissiveIntensity: 0, emissiveMap: null });
+      const side = new THREE.MeshPhysicalMaterial({ color: '#f2f4f6', roughness: 0.2, clearcoat: 1, emissive: '#ff9a3c', emissiveIntensity: 0 });
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(TR, TR, 0.09, 48), [side, face, side]);
+      disc.rotation.x = Math.PI / 2; disc.position.set(x, y, TZ); disc.castShadow = true; scene.add(disc);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(TR + 0.025, 0.045, 12, 56), brass); ring.position.set(x, y, TZ); ring.castShadow = true; scene.add(ring);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, TZ, 10), brass); post.rotation.x = Math.PI / 2; post.position.set(x, y, TZ / 2); scene.add(post);
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+      halo.position.set(x, y, 0.01); scene.add(halo);
+      tokens.push({ face, side, halo, i });
+    });
+    // gallery spots from above, a little to the left; cool ambient
+    [[-2.5, 7.5, 4.0, 1.2], [2.2, 7.5, 3.5, -1.8]].forEach(([x, y, z, ty], k) => {
+      const s = new THREE.SpotLight(k ? '#ffe2b8' : '#fff0d8', k ? 26 : 30, 24, 0.5, 0.6, 1.1); s.position.set(x, y + 2.5, z + 1.5); s.target.position.set(x * 0.3, ty, 0);
+      s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -0.0004; s.shadow.radius = 2; scene.add(s, s.target);
+    });
+    scene.add(new THREE.HemisphereLight('#6f8fd0', '#101820', 0.25));
+    camera.fov = 38; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.6, 0.35, 0.92));
+    composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, { camera }) {
+    beads.forEach((b) => {
+      const u = (t - b.t0) / b.d;
+      b.bead.visible = u > 0 && u < 1;
+      if (b.bead.visible) { b.bead.position.copy(b.A).lerp(b.B, u); b.bead.position.z = RZ + 0.03; }
+    });
+    tokens.forEach((tk) => {
+      let glow = 0;
+      WAVES.forEach((w0, j) => { const k = t - (w0 + arrive[tk.i]); if (k > 0) glow = Math.max(glow, (j === 0 ? 0.55 : 0.6) + 1.0 * Math.exp(-k * 4)); });
+      tk.face.emissiveIntensity = glow * 0.08; tk.side.emissiveIntensity = glow * 0.35;
+      tk.halo.material.opacity = Math.min(1, glow * 0.36);
+    });
+    const k = ease.inOut(t / 4.8);
+    camera.position.set(-2.6 + 3.0 * k, 0.9 - 0.9 * k, 13.4 - 1.2 * k);
+    camera.lookAt(0.05, -0.05, 0);
+  },
+});
+</script></body></html>

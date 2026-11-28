@@ -1,0 +1,153 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Drafting Blue</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Drafting Blue (our style): a blueprint sheet. Faint construction lines sweep across, then a crisp white pen draws
+// the front elevation of a little house line by line, with dimension lines and hand-lettered notes. The flat drawing
+// then extrudes into a white wireframe model and the camera swings round it. Fixed paper and title block.
+import * as THREE from 'three';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const HAND = '"Ink Free", "Segoe Print", "Comic Sans MS", cursive';
+let model, lines = {}, labels = [], bgScene, ovScene, orthoCam, pen;
+
+const PAPER = `varying vec2 vUv; uniform vec2 res;
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+float grid(vec2 p, float s, float w){ vec2 g = abs(fract(p / s + 0.5) - 0.5) * s; return 1.0 - smoothstep(w * 0.5, w * 0.5 + 0.8, min(g.x, g.y)); }
+void main(){
+  vec2 px = vUv * res;
+  vec3 c = vec3(0.06, 0.24, 0.52);
+  c *= 0.9 + 0.12 * n(px * 0.01) + 0.06 * n(px * 0.05);                // mottled print
+  c = mix(c, vec3(0.03, 0.15, 0.36), smoothstep(0.35, 0.95, length((vUv - 0.5) * vec2(1.0, 0.8)) * 1.3));
+  float g = grid(px - vec2(8.0), 18.0, 0.8) * 0.10 + grid(px - vec2(8.0), 90.0, 1.4) * 0.20;
+  c = mix(c, vec3(0.72, 0.84, 1.0), g);
+  float fold = exp(-pow((vUv.y - 0.5) * res.y / 3.0, 2.0)) * 0.05 + exp(-pow((vUv.x - 0.5) * res.x / 3.0, 2.0)) * 0.04;
+  c += fold;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+function mkLines(color, width, opacity = 1) {
+  const g = new LineSegmentsGeometry();
+  const m = new LineMaterial({ color, linewidth: width, transparent: true, opacity, depthTest: false, depthWrite: false });
+  m.resolution.set(W, H);
+  const l = new LineSegments2(g, m); l.frustumCulled = false; l.renderOrder = 2; return l;
+}
+// draw the first `amount` (0..1 of total length) of a segment list, partial last segment included
+function reveal(line, segs, amount) {
+  const total = segs.reduce((a, s) => a + s.len, 0); let left = amount * total; const out = [];
+  for (const s of segs) {
+    if (left <= 0) break;
+    const f = Math.min(1, left / s.len); left -= s.len;
+    out.push(s.a.x, s.a.y, s.a.z, s.a.x + (s.b.x - s.a.x) * f, s.a.y + (s.b.y - s.a.y) * f, s.a.z + (s.b.z - s.a.z) * f);
+    if (f < 1) { line.userData.tip = new THREE.Vector3(out[out.length - 3], out[out.length - 2], out[out.length - 1]); }
+  }
+  if (!out.length) out.push(0, 0, 0, 0, 0, 0);
+  line.geometry.dispose(); line.geometry = new LineSegmentsGeometry(); line.geometry.setPositions(out);
+  line.visible = amount > 0;
+}
+const S = (a, b) => ({ a: new THREE.Vector3(...a), b: new THREE.Vector3(...b), len: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) });
+const poly = (pts, close = true) => { const o = []; for (let i = 0; i < pts.length - (close ? 0 : 1); i++) o.push(S(pts[i], pts[(i + 1) % pts.length])); return o; };
+
+function label(text, size, x, y, z, rot = 0, color = '#eaf3ff') {
+  const w = 512, h = 128;
+  const tex = canvasTex(w, h, (g) => { g.clearRect(0, 0, w, h); g.fillStyle = color; g.font = `600 ${76}px ${HAND}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2); });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 4, size), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, opacity: 0 }));
+  m.position.set(x, y, z); m.rotation.z = rot; m.renderOrder = 3; return m;
+}
+
+clip({
+  duration: 4.8,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMapping = THREE.NoToneMapping;
+    // fixed paper behind everything
+    orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    bgScene = new THREE.Scene(); bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { res: { value: new THREE.Vector2(W, H) } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: PAPER, depthWrite: false })));
+    // fixed title block and heading
+    ovScene = new THREE.Scene();
+    const ov = canvasTex(W, H, (g) => {
+      g.strokeStyle = 'rgba(225,238,255,0.85)'; g.lineWidth = 3; g.strokeRect(28, 28, W - 56, H - 56); g.lineWidth = 1.2; g.strokeRect(38, 38, W - 76, H - 76);
+      const bx = W - 38 - 360, by = H - 38 - 170;
+      g.lineWidth = 2; g.strokeRect(bx, by, 360, 170); g.beginPath(); g.moveTo(bx, by + 62); g.lineTo(bx + 360, by + 62); g.moveTo(bx, by + 116); g.lineTo(bx + 360, by + 116); g.moveTo(bx + 200, by + 62); g.lineTo(bx + 200, by + 170); g.stroke();
+      g.fillStyle = '#eef5ff'; g.textBaseline = 'middle';
+      g.font = `600 40px ${HAND}`; g.fillText('BUILD 01', bx + 18, by + 33);
+      g.font = `500 24px ${HAND}`; g.fillText('little house', bx + 18, by + 90); g.fillText('scale 1:50', bx + 216, by + 90);
+      g.fillText('BATTLE LABS', bx + 18, by + 144); g.fillText('sheet 1/1', bx + 216, by + 144);
+      g.font = `600 30px ${HAND}`; g.fillText('front elevation  A', 64, 86);
+      g.font = `500 22px ${HAND}`; g.fillStyle = 'rgba(238,245,255,0.7)'; g.fillText('all dims in metres', 64, 124);
+    });
+    ovScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: ov, transparent: true, depthTest: false, depthWrite: false })));
+    // the house, as ordered pen strokes. Front plane z = +1.2, back plane z = -1.2
+    const F = 1.2, B = -1.2;
+    const front = [
+      ...poly([[-1.5, 0, F], [1.5, 0, F], [1.5, 2, F], [-1.5, 2, F]]),
+      ...poly([[-1.7, 1.88, F], [0, 3.35, F], [1.7, 1.88, F]], false),
+      ...poly([[-0.35, 0, F], [-0.35, 1.25, F], [0.35, 1.25, F], [0.35, 0, F]], false),
+      ...poly([[-1.25, 0.85, F], [-0.65, 0.85, F], [-0.65, 1.55, F], [-1.25, 1.55, F]]), S([-0.95, 0.85, F], [-0.95, 1.55, F]), S([-1.25, 1.2, F], [-0.65, 1.2, F]),
+      ...poly([[0.65, 0.85, F], [1.25, 0.85, F], [1.25, 1.55, F], [0.65, 1.55, F]]), S([0.95, 0.85, F], [0.95, 1.55, F]), S([0.65, 1.2, F], [1.25, 1.2, F]),
+      ...poly([[-0.22, 2.35, F], [0.22, 2.35, F], [0.22, 2.8, F], [-0.22, 2.8, F]]),
+      ...poly([[0.75, 2.62, 0.45], [0.75, 3.6, 0.45], [1.1, 3.6, 0.45], [1.1, 2.33, 0.45]], false),
+    ].flat();
+    const back = [
+      ...poly([[-1.5, 0, B], [1.5, 0, B], [1.5, 2, B], [-1.5, 2, B]]),
+      ...poly([[-1.7, 1.88, B], [0, 3.35, B], [1.7, 1.88, B]], false),
+      ...poly([[0.75, 2.62, 0.05], [0.75, 3.6, 0.05], [1.1, 3.6, 0.05], [1.1, 2.33, 0.05]], false),
+      ...poly([[1.5, 0.85, 0.4], [1.5, 0.85, -0.4], [1.5, 1.55, -0.4], [1.5, 1.55, 0.4]]),
+    ];
+    const depth = [[-1.5, 0], [1.5, 0], [1.5, 2], [-1.5, 2], [0, 3.35], [-1.7, 1.88], [1.7, 1.88]].map(([x, y]) => S([x, y, F], [x, y, B]))
+      .concat([S([0.75, 3.6, 0.45], [0.75, 3.6, 0.05]), S([1.1, 3.6, 0.45], [1.1, 3.6, 0.05])]);
+    model = new THREE.Group(); scene.add(model);
+    lines.front = mkLines('#f4f8ff', 3.0); lines.back = mkLines('#f4f8ff', 2.4); lines.depth = mkLines('#f4f8ff', 2.4);
+    lines.front.userData.segs = front; lines.back.userData.segs = back; lines.depth.userData.segs = depth;
+    Object.values(lines).forEach((l) => model.add(l));
+    // construction lines (long, faint) and dimension lines on the front plane
+    const cons = [S([-4, 0, F], [4, 0, F]), S([-4, 2, F], [4, 2, F]), S([-4, 3.35, F], [4, 3.35, F]), S([-1.5, -1.2, F], [-1.5, 4.4, F]), S([1.5, -1.2, F], [1.5, 4.4, F]), S([0, -0.6, F], [0, 4.6, F])];
+    lines.cons = mkLines('#a9caff', 1.3, 0.45); lines.cons.userData.segs = cons; model.add(lines.cons);
+    const tick = (x, y, d = 0.12) => S([x - d, y - d, F], [x + d, y + d, F]);
+    const dims = [S([-1.5, -0.55, F], [1.5, -0.55, F]), tick(-1.5, -0.55), tick(1.5, -0.55), S([-1.5, -0.15, F], [-1.5, -0.7, F]), S([1.5, -0.15, F], [1.5, -0.7, F]),
+      S([1.98, 0, F], [1.98, 3.35, F]), tick(1.98, 0), tick(1.98, 3.35), S([1.6, 3.35, F], [2.1, 3.35, F]), S([1.6, 0, F], [2.1, 0, F]),
+      S([-1.98, 0, F], [-1.98, 2, F]), tick(-1.98, 0), tick(-1.98, 2), S([-2.1, 2, F], [-1.6, 2, F])];
+    lines.dims = mkLines('#d7e7ff', 1.8, 0.9); lines.dims.userData.segs = dims; model.add(lines.dims);
+    labels.push({ m: label('6.00', 0.34, 0, -0.85, F), t: 1.75 }, { m: label('4.20', 0.32, 2.25, 1.7, F, Math.PI / 2), t: 1.85 }, { m: label('2.50', 0.3, -2.25, 1.0, F, Math.PI / 2), t: 1.95 },
+      { m: label('pitch 35°', 0.3, -1.35, 3.1, F, 0.6), t: 2.05 }, { m: label('door', 0.26, 0, 0.55, F + 0.01), t: 2.1 });
+    labels.forEach((l) => model.add(l.m));
+    // pen tip glow
+    pen = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthTest: false })); pen.renderOrder = 4; model.add(pen);
+    camera.fov = 30; camera.updateProjectionMatrix();
+    ctx.composer = { render: () => {
+      renderer.autoClear = false; renderer.setRenderTarget(null); renderer.clear();
+      renderer.render(bgScene, orthoCam); renderer.render(scene, camera); renderer.render(ovScene, orthoCam);
+      renderer.autoClear = true;
+    } };
+  },
+  frame(t, { camera }) {
+    // camera: straight-on elevation, then swings round as the drawing extrudes
+    const sw = ease.inOut(seg(t, 2.25, 4.8));
+    const ang = 0.0 + 0.85 * sw, el = 0.0 + 0.42 * sw, R = 17.5 - 2.0 * sw;
+    camera.position.set(Math.sin(ang) * Math.cos(el) * R, 1.6 + Math.sin(el) * R, Math.cos(ang) * Math.cos(el) * R);
+    camera.lookAt(0, 1.6 - 0.1 * sw, 0);
+    const ex = ease.inOut(seg(t, 2.25, 3.25));
+    model.scale.z = Math.max(0.001, ex);
+    model.rotation.y = -0.25 * ease.inOut(seg(t, 3.0, 4.8));
+    reveal(lines.cons, lines.cons.userData.segs, ease.out(seg(t, 0.05, 0.75)));
+    lines.cons.material.opacity = 0.45 * (1 - seg(t, 2.3, 2.9));
+    const fr = seg(t, 0.35, 2.0);
+    reveal(lines.front, lines.front.userData.segs, fr);
+    reveal(lines.dims, lines.dims.userData.segs, ease.inOut(seg(t, 1.5, 2.1)));
+    lines.dims.material.opacity = 0.9 * (1 - seg(t, 2.4, 2.9));
+    reveal(lines.depth, lines.depth.userData.segs, ease.inOut(seg(t, 2.35, 3.05)));
+    reveal(lines.back, lines.back.userData.segs, ease.inOut(seg(t, 2.6, 3.4)));
+    labels.forEach(({ m, t: t0 }) => { m.material.opacity = seg(t, t0, t0 + 0.2) * (1 - seg(t, 2.4, 2.9)); });
+    // pen dot rides the stroke tip while drawing
+    const tip = lines.front.userData.tip;
+    pen.visible = fr > 0 && fr < 1 && !!tip; if (tip) pen.position.copy(tip);
+    pen.material.opacity = 0.9;
+    pen.quaternion.copy(camera.quaternion);
+  },
+});
+</script></body></html>

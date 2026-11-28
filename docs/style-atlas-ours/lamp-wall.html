@@ -1,0 +1,166 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Lamp Wall</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Lamp Wall (our style): a towering outdoor screen of round lamps in black louvred cabinets, seen from a wet plaza
+// at night. Each lamp is one glowing dot. The wall runs a film-leader countdown 3-2-1 on electric blue, flashes,
+// then spells the word in hot yellow with a ticker under it. The screen's colour spills onto the wet ground.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { clip, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const COLS = 48, ROWS = 80, P = 0.2, CAB = 8, Y0 = 2.6;   // 9.6 m x 16 m screen, bottom edge 2.6 m up
+const SW = COLS * P, SH = ROWS * P;
+let lamps, spill, spill2, buf = new Float32Array(COLS * ROWS * 3);
+const G = {
+  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'], H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+  I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'], P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'], 1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  2: ['01110', '10001', '00001', '00010', '00100', '01000', '11111'], 3: ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'], A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'], E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+  W: ['10001', '10001', '10001', '10101', '10101', '11011', '10001'], C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
+  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'], N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'], Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+  ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'], '-': ['00000', '00000', '00000', '01110', '00000', '00000', '00000'],
+};
+// is lamp (c, r) [r counted from the top] inside text drawn at (x0, y0) with integer scale s?
+function textHit(str, x0, y0, s, c, r) {
+  const lx = c - x0, ly = r - y0; if (ly < 0 || ly >= 7 * s || lx < 0) return false;
+  const k = Math.floor(lx / (6 * s)), cx = Math.floor((lx - k * 6 * s) / s);
+  if (k >= str.length || cx > 4) return false;
+  const g = G[str[k]]; return g ? g[Math.floor(ly / s)][cx] === '1' : false;
+}
+const textW = (str, s) => (str.length * 6 - 1) * s;
+
+// the picture on the wall at time t: writes linear rgb into buf
+function paint(t) {
+  const cx = (COLS - 1) / 2, cy = (ROWS - 1) / 2 - 4;
+  const boot = seg(t, 0.0, 0.35);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    let R = 0, Gc = 0, B = 0;
+    const i = r * COLS + c;
+    if (t < 2.3) {
+      // film-leader countdown on electric blue: sweep wedge, cross hairs, two rings, big number
+      const n = t < 0.95 ? 3 : t < 1.6 ? 2 : 1, t0 = n === 3 ? 0.3 : n === 2 ? 0.95 : 1.6;
+      const u = seg(t, t0, t0 + 0.65), dx = c - cx, dy = r - cy, rr = Math.hypot(dx, dy);
+      let ang = Math.atan2(dx, -dy); if (ang < 0) ang += Math.PI * 2;
+      const swept = ang < u * Math.PI * 2;
+      R = 0.02; Gc = 0.12; B = 0.9;                                    // field
+      if (swept) { R = 0.08; Gc = 0.35; B = 2.2; }                       // swept wedge brighter
+      if (Math.abs(rr - 21.5) < 0.8 || Math.abs(rr - 17) < 0.55) { R = 1.1; Gc = 1.4; B = 2.2; }
+      if ((Math.abs(dx) < 0.5 || Math.abs(dy) < 0.5) && rr < 23) { R = 0.35; Gc = 0.6; B = 1.6; }
+      if (textHit(String(n), Math.round(cx - textW(String(n), 4) / 2), Math.round(cy - 14), 4, c, r)) { R = 2.4; Gc = 2.3; B = 2.1; }
+      // text under the leader
+      if (textHit('READY', Math.round(cx - textW('READY', 1) / 2), 66, 1, c, r)) { R = 1.4; Gc = 1.6; B = 2.2; }
+      // boot: rows come alive from the top with static
+      const rowOn = boot * (ROWS + 10) - r;
+      if (rowOn < 0) { R = Gc = B = 0; } else if (rowOn < 6 && rand(i + Math.floor(t * 30) * 7.1) > 0.5) { R = Gc = B = 1.5; }
+    } else {
+      // flash, then the word in electric green with a travelling wave, red ticker underneath
+      const f = 1 - seg(t, 2.3, 2.55);
+      const wave = 0.5 + 0.5 * Math.sin((c * 0.18 - r * 0.12) - t * 7.0);
+      R = 0.01; Gc = 0.07 + 0.07 * wave; B = 0.03;                        // deep green field
+      // diagonal scan bars drifting up
+      if (((r + c * 0.5 + t * 22) % 14) < 1.2) { R = 0.03; Gc = 0.32; B = 0.1; }
+      const wordIn = seg(t, 2.4, 2.85);
+      const s1 = 'SHIP', s2 = 'IT';
+      const reveal1 = c < wordIn * COLS * 1.3 - 3, reveal2 = c < (wordIn - 0.25) * COLS * 1.6;
+      const hit = (reveal1 && textHit(s1, Math.round(cx - textW(s1, 2) / 2), 10, 2, c, r)) || (reveal2 && textHit(s2, Math.round(cx - textW(s2, 4) / 2), 28, 4, c, r));
+      if (hit) { R = 0.5 + 0.5 * wave; Gc = 2.6; B = 0.45; }
+      // ticker band
+      if (r >= 64 && r <= 72) { R = 0.03; Gc = 0.02; B = 0.02; if (r === 64 || r === 72) { R = 1.6; Gc = 0.12; B = 0.08; } }
+      const tick = 'MADE WITH CODE - MADE WITH CODE - ', off = Math.floor(COLS - (t - 2.4) * 26);
+      if (r >= 65 && r <= 71) { const cc = ((c - off) % (tick.length * 6) + tick.length * 6) % (tick.length * 6); if (textHit(tick, 0, 65, 1, cc, r)) { R = 2.4; Gc = 0.3; B = 0.2; } }
+      R += 4 * f; Gc += 4 * f; B += 4 * f;
+    }
+    buf[i * 3] = R; buf[i * 3 + 1] = Gc; buf[i * 3 + 2] = B;
+  }
+}
+
+clip({
+  duration: 5,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    RectAreaLightUniformsLib.init();
+    renderer.toneMappingExposure = 1.0;
+    scene.background = new THREE.Color('#04060d');
+    scene.fog = new THREE.Fog('#04060d', 30, 70);
+    // wet asphalt plaza
+    const asphalt = canvasTex(1024, 1024, (g, w, h) => {
+      g.fillStyle = '#4a4c50'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 20000; i++) { const v = 50 + rand(i) * 70; g.fillStyle = `rgb(${v},${v},${v + 4})`; g.fillRect(rand(i * 3.1) * w, rand(i * 5.3) * h, 2, 2); }
+      for (let i = 0; i < 12; i++) { g.fillStyle = 'rgba(10,10,12,0.5)'; g.beginPath(); g.ellipse(rand(i * 9) * w, rand(i * 4) * h, 40 + rand(i) * 120, 20 + rand(i * 2) * 50, rand(i * 3) * 3, 0, 7); g.fill(); }
+    }, { repeat: [6, 6] });
+    // puddle mask: white = dry asphalt, black = standing water (shows the mirror below)
+    const mask = canvasTex(1024, 1024, (g, w, h) => {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.filter = 'blur(10px)';
+      for (let i = 0; i < 22; i++) { g.fillStyle = '#000'; g.beginPath(); g.ellipse(rand(i * 9.1) * w, rand(i * 4.3) * h, 60 + rand(i) * 160, 30 + rand(i * 2) * 70, rand(i * 3) * 3, 0, 7); g.fill(); }
+      g.filter = 'none'; for (let i = 0; i < 4000; i++) { g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(rand(i * 1.7) * w, rand(i * 2.9) * h, 2, 2); }
+    }, { repeat: [7, 7], linear: true });
+    const mirror = new Reflector(new THREE.PlaneGeometry(120, 120), { textureWidth: W / 2, textureHeight: H / 2, color: 0xb4b8c0 });
+    mirror.rotation.x = -Math.PI / 2; scene.add(mirror);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: asphalt, alphaMap: mask, transparent: true, roughness: 0.6, metalness: 0.1, color: '#4a4c52', depthWrite: false }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = 0.01; scene.add(ground);
+    // steel frame and legs
+    const steel = new THREE.MeshStandardMaterial({ color: '#1a1c20', roughness: 0.6, metalness: 0.6 });
+    const add = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), steel); m.position.set(x, y, z); scene.add(m); return m; };
+    add(SW + 0.5, SH + 0.5, 0.5, 0, Y0 + SH / 2, -0.42);
+    add(0.5, Y0, 0.5, -SW / 2 + 1.2, Y0 / 2, -0.4); add(0.5, Y0, 0.5, SW / 2 - 1.2, Y0 / 2, -0.4);
+        for (let i = 0; i < 6; i++) add(0.18, 0.9, 0.18, -4 + i * 1.6 + (i > 2 ? 0 : 0), 0.45, 5.5 + (i % 2) * 0.3);   // bollards
+    // cabinets (black) with seams
+    const cabMat = new THREE.MeshStandardMaterial({ color: '#0b0c0f', roughness: 0.8, metalness: 0.2 });
+    const nCx = COLS / CAB, nCy = ROWS / CAB, cabs = new THREE.InstancedMesh(new THREE.BoxGeometry(CAB * P - 0.03, CAB * P - 0.03, 0.3), cabMat, nCx * nCy);
+    const d = new THREE.Object3D(); let k = 0;
+    for (let y = 0; y < nCy; y++) for (let x = 0; x < nCx; x++) { d.position.set(-SW / 2 + (x + 0.5) * CAB * P, Y0 + (y + 0.5) * CAB * P, -0.15); d.updateMatrix(); cabs.setMatrixAt(k++, d.matrix); }
+    scene.add(cabs);
+    // louvres: one slat over each row of lamps in each cabinet, tilted down
+    const slats = new THREE.InstancedMesh(new THREE.BoxGeometry(CAB * P - 0.06, 0.014, 0.11), new THREE.MeshStandardMaterial({ color: '#121317', roughness: 0.5, metalness: 0.3 }), nCx * ROWS);
+    k = 0;
+    for (let r = 0; r < ROWS; r++) for (let x = 0; x < nCx; x++) { d.position.set(-SW / 2 + (x + 0.5) * CAB * P, Y0 + (ROWS - 1 - r) * P + P / 2 + 0.085, 0.055); d.rotation.x = 0.35; d.updateMatrix(); slats.setMatrixAt(k++, d.matrix); }
+    scene.add(slats); d.rotation.set(0, 0, 0);
+    // lamps: round domes, colour from the picture (values above 1 so the bloom catches them)
+    const lampGeo = new THREE.CylinderGeometry(0.068, 0.072, 0.05, 14); lampGeo.rotateX(Math.PI / 2);
+    lamps = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: '#ffffff' }), COLS * ROWS);
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      d.position.set(-SW / 2 + (c + 0.5) * P, Y0 + (ROWS - 1 - r) * P + P / 2, 0.03); d.updateMatrix();
+      lamps.setMatrixAt(r * COLS + c, d.matrix); lamps.setColorAt(r * COLS + c, new THREE.Color(0, 0, 0));
+    }
+    scene.add(lamps);
+    // light the screen throws on the plaza: an area light the size of the wall, plus a low fill
+    spill = new THREE.RectAreaLight('#ffffff', 0, SW, SH); spill.position.set(0, Y0 + SH / 2, 0.2); spill.lookAt(0, Y0 + SH / 2, 10); scene.add(spill);
+    spill2 = new THREE.PointLight('#ffffff', 0, 30, 1.2); spill2.position.set(0, Y0 + 6.0, 4.0); scene.add(spill2);
+    scene.add(new THREE.HemisphereLight('#1a2440', '#050505', 0.25));
+    // a few distant dark towers with sparse windows behind
+    const winTex = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#07090f'; g.fillRect(0, 0, w, h); for (let y = 4; y < h; y += 10) for (let x = 4; x < w; x += 10) if (rand(x * 7 + y) > 0.86) { g.fillStyle = '#c9a060'; g.fillRect(x, y, 5, 6); } });
+    [[-18, 22, -26, 7], [16, 28, -30, 8], [-9, 14, -34, 6], [26, 18, -24, 6]].forEach(([x, h, z, w]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshBasicMaterial({ map: winTex, color: '#8a8a8a' })); m.position.set(x, h / 2, z); scene.add(m);
+    });
+    camera.fov = 56; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.55, 0.2, 0.8));
+    composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, { camera }) {
+    paint(t);
+    let r = 0, g = 0, b = 0;
+    const col = new THREE.Color(), n = COLS * ROWS;
+    for (let i = 0; i < n; i++) { col.setRGB(buf[i * 3], buf[i * 3 + 1], buf[i * 3 + 2]); lamps.setColorAt(i, col); r += buf[i * 3]; g += buf[i * 3 + 1]; b += buf[i * 3 + 2]; }
+    lamps.instanceColor.needsUpdate = true;
+    r /= n; g /= n; b /= n; const m = Math.max(r, g, b, 1e-4);
+    spill.color.setRGB(r / m, g / m, b / m); spill.intensity = m * 4.0;
+    spill2.color.setRGB(r / m, g / m, b / m); spill2.intensity = m * 6;
+    // low on the plaza, looking up; slow push and arc
+    const k = ease.inOut(t / 5);
+    camera.position.set(-3.4 + 3.4 * k, 1.1 + 0.3 * k, 22.5 - 3.0 * k);
+    camera.lookAt(0.3 - 0.4 * k, 7.9, 0);
+  },
+});
+</script></body></html>

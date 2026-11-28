@@ -1,0 +1,349 @@
+{
+ "name": "Bindery proof: Big Cozy Winter",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "duration": 1.0,
+ "background": {
+  "type": "solid",
+  "color": "#fbf7ef"
+ },
+ "world": {
+  "env": "studio",
+  "envIntensity": 0.08,
+  "exposure": 1.0,
+  "floor": false,
+  "shadowSoftness": 0.6,
+  "softShadows": true,
+  "fog": false,
+  "sky": false,
+  "unrealOutput": "plate",
+  "toneMapping": "aces"
+ },
+ "grade": {
+  "contrast": 1.03,
+  "saturation": 1.05,
+  "temperature": 0.04,
+  "vignette": 0.08,
+  "grain": 0.02,
+  "bloom": 0,
+  "sharpen": 0.15
+ },
+ "layers": [
+  {
+   "id": "caption",
+   "type": "text",
+   "props": {
+    "text": "Now in large print",
+    "font": "Inter",
+    "weight": "800",
+    "size": 56,
+    "color": "#ffffff",
+    "bg": "#e74c3c",
+    "bgOpacity": 1,
+    "bgPad": 22,
+    "bgRadius": 10,
+    "x": 0.5,
+    "y": 0.135,
+    "maxWidth": 0.84,
+    "align": "center",
+    "lineHeight": 1.0,
+    "reveal": "none",
+    "exit": "none",
+    "shadow": 0,
+    "glow": 0
+   }
+  },
+  {
+   "id": "book",
+   "type": "group",
+   "props": {
+    "position": [
+     0.0,
+     0.06,
+     0.0
+    ],
+    "rotation": [
+     -90.0,
+     0.0,
+     8.0
+    ],
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0
+   }
+  },
+  {
+   "id": "cover_art",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0.064
+    ],
+    "scale": [
+     2.1267,
+     2.7932,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.93,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "parent": "book",
+    "texture": "tex/bindery_cover_trim.png"
+   }
+  },
+  {
+   "id": "cover_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     0.052
+    ],
+    "scale": [
+     2.1267,
+     2.7932,
+     0.02
+    ],
+    "color": "#f6f1e8",
+    "metalness": 0.0,
+    "roughness": 0.92,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "book"
+   }
+  },
+  {
+   "id": "page_block",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.01,
+     0,
+     0
+    ],
+    "scale": [
+     2.0967,
+     2.7682,
+     0.09
+    ],
+    "color": "#f1e7d2",
+    "metalness": 0.0,
+    "roughness": 0.97,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "book"
+   }
+  },
+  {
+   "id": "back_card",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0,
+     -0.052
+    ],
+    "scale": [
+     2.1267,
+     2.7932,
+     0.02
+    ],
+    "color": "#f6f1e8",
+    "metalness": 0.0,
+    "roughness": 0.92,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "book"
+   }
+  },
+  {
+   "id": "spine",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -1.0554,
+     0,
+     0
+    ],
+    "scale": [
+     0.02,
+     2.7932,
+     0.12
+    ],
+    "color": "#7d2320",
+    "metalness": 0.0,
+    "roughness": 0.92,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "parent": "book"
+   }
+  },
+  {
+   "id": "ribbon",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0.55,
+     -1.6566,
+     -0.054
+    ],
+    "scale": [
+     0.1,
+     0.62,
+     0.004
+    ],
+    "color": "#e74c3c",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     0,
+     -9
+    ],
+    "parent": "book"
+   }
+  },
+  {
+   "id": "surface",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "scale": [
+     60,
+     60,
+     1
+    ],
+    "color": "#fbf7ef",
+    "metalness": 0.0,
+    "roughness": 0.95,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     -90,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "key",
+   "type": "light",
+   "props": {
+    "kind": "directional",
+    "intensity": 3.5,
+    "color": "#fff1dc",
+    "position": [
+     -6.4,
+     5.6,
+     -0.95
+    ],
+    "target": [
+     0.0,
+     0.0,
+     0.25
+    ],
+    "castShadow": true
+   }
+  },
+  {
+   "id": "fill",
+   "type": "light",
+   "props": {
+    "kind": "hemisphere",
+    "intensity": 0.18,
+    "color": "#fbf3e6",
+    "groundColor": "#d9c9ae",
+    "castShadow": false
+   }
+  },
+  {
+   "id": "camera",
+   "type": "camera",
+   "props": {
+    "position": [
+     1.0,
+     11.4,
+     5.0
+    ],
+    "target": [
+     0.0,
+     0.0,
+     0.25
+    ],
+    "fov": 24,
+    "dof": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,143 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Hero Device</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Hero Device (our style): a generic slab phone turning slowly in front of a hot tangerine-to-crimson gradient.
+// Polished graphite frame and glass catch a studio of light strips, so a bright rim streak runs along the edges as
+// it turns. The screen plays our own little UI: a ring fills, numbers count up, cards slide in, SHIP IT lights.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const DUR = 4.6;
+let phone, screenCanvas, screenCtx, screenTex, shadow, rimL, rimR;
+const PW = 1.52, PH = 3.12, PD = 0.17;
+
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+function drawScreen(t) {
+  const g = screenCtx, w = screenCanvas.width, h = screenCanvas.height;
+  // deep ink UI with a warm glow at the top
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#1a0f2e'); bg.addColorStop(1, '#07060d');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  const glow = g.createRadialGradient(w * 0.5, h * 0.28, 10, w * 0.5, h * 0.28, w * 0.75);
+  glow.addColorStop(0, 'rgba(255,120,60,0.35)'); glow.addColorStop(1, 'rgba(255,120,60,0)'); g.fillStyle = glow; g.fillRect(0, 0, w, h);
+  // status bar
+  g.fillStyle = 'rgba(255,255,255,0.75)'; g.font = '600 22px Arial, sans-serif'; g.textAlign = 'left'; g.fillText('10:24', 40, 52);
+  g.fillRect(w - 92, 36, 44, 20); g.fillStyle = '#ff7a3d'; g.fillRect(w - 90, 38, 28, 16);
+  // title
+  g.fillStyle = '#ffffff'; g.font = '900 46px Arial Black, Arial, sans-serif'; g.fillText('BUILD', 40, 130);
+  g.fillStyle = 'rgba(255,255,255,0.5)'; g.font = '500 22px Arial, sans-serif'; g.fillText('release 14 · today', 42, 164);
+  // progress ring
+  const p = ease.inOut(seg(t, 1.0, 3.0));
+  const cx = w / 2, cy = 360, R = 140;
+  g.lineWidth = 26; g.strokeStyle = 'rgba(255,255,255,0.09)'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
+  const rg = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R); rg.addColorStop(0, '#ffd23f'); rg.addColorStop(0.5, '#ff7a3d'); rg.addColorStop(1, '#ff2d6f');
+  g.strokeStyle = rg; g.lineCap = 'round'; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, p)); g.stroke();
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = '900 92px Arial Black, Arial, sans-serif'; g.fillText(Math.round(p * 100) + '%', cx, cy + 32);
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.font = '600 22px Arial, sans-serif'; g.fillText(p < 1 ? 'building looks' : 'ready', cx, cy + 74);
+  // cards slide in from the right, one after another
+  const items = [['Script', '#ffd23f'], ['Visuals', '#ff7a3d'], ['Sound', '#ff2d6f']];
+  items.forEach(([label, col], i) => {
+    const k = ease.out(seg(t, 1.3 + i * 0.35, 1.9 + i * 0.35));
+    const x = 40 + (1 - k) * (w + 40), y = 560 + i * 104;
+    g.globalAlpha = k; roundRect(g, x, y, w - 80, 86, 22); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fill();
+    g.fillStyle = col; roundRect(g, x + 18, y + 18, 50, 50, 14); g.fill();
+    g.fillStyle = '#ffffff'; g.textAlign = 'left'; g.font = '700 30px Arial, sans-serif'; g.fillText(label, x + 90, y + 54);
+    const done = t > 2.1 + i * 0.35;
+    g.fillStyle = done ? '#7dffb2' : 'rgba(255,255,255,0.35)'; g.font = '700 26px Arial, sans-serif'; g.textAlign = 'right'; g.fillText(done ? 'done' : '...', x + w - 110, y + 53);
+    g.globalAlpha = 1;
+  });
+  // the button lights up when the ring completes
+  const b = ease.out(seg(t, 3.0, 3.35)), pulse = t > 3.35 ? 0.5 + 0.5 * Math.sin((t - 3.35) * 7) : 0;
+  roundRect(g, 40, 900, w - 80, 96, 48);
+  const bgB = g.createLinearGradient(40, 0, w - 40, 0); bgB.addColorStop(0, '#ffd23f'); bgB.addColorStop(1, '#ff2d6f');
+  g.fillStyle = b > 0 ? bgB : 'rgba(255,255,255,0.1)'; g.globalAlpha = 0.35 + 0.65 * b; g.fill(); g.globalAlpha = 1;
+  if (pulse > 0) { g.strokeStyle = `rgba(255,210,63,${0.6 * (1 - pulse)})`; g.lineWidth = 6; roundRect(g, 40 - pulse * 14, 900 - pulse * 14, w - 80 + pulse * 28, 96 + pulse * 28, 60); g.stroke(); }
+  g.fillStyle = b > 0.5 ? '#1a0f2e' : 'rgba(255,255,255,0.5)'; g.textAlign = 'center'; g.font = '900 40px Arial Black, Arial, sans-serif'; g.fillText('SHIP IT', w / 2, 963);
+  screenTex.needsUpdate = true;
+}
+
+clip({
+  duration: DUR,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.0;
+    // hot gradient backdrop, painted once
+    const bgC = document.createElement('canvas'); bgC.width = 360; bgC.height = 640; const bg = bgC.getContext('2d');
+    const lg = bg.createLinearGradient(0, 0, 0, 640); lg.addColorStop(0, '#ff9a2e'); lg.addColorStop(0.55, '#ff4b3a'); lg.addColorStop(1, '#8e0b4a');
+    bg.fillStyle = lg; bg.fillRect(0, 0, 360, 640);
+    const rg = bg.createRadialGradient(180, 300, 20, 180, 300, 330); rg.addColorStop(0, 'rgba(255,236,170,0.75)'); rg.addColorStop(1, 'rgba(255,236,170,0)');
+    bg.fillStyle = rg; bg.fillRect(0, 0, 360, 640);
+    const bgT = new THREE.CanvasTexture(bgC); bgT.colorSpace = THREE.SRGBColorSpace; scene.background = bgT;
+    // studio of light strips for the reflections
+    const envScene = new THREE.Scene(); envScene.background = new THREE.Color('#12070b');
+    const strip = (w, h, x, y, z, ry, col) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.y = ry; envScene.add(m); };
+    strip(1.2, 9, -5, 0, 1, Math.PI / 2, '#ffffff');
+    strip(0.5, 9, 5, 0, -1, -Math.PI / 2, '#ffe2c4');
+    strip(8, 1.2, 0, 5, 0, 0, '#ffffff');
+    strip(10, 3, 0, -4, -6, 0, '#c8401e');
+    strip(10, 3, 0, -4, 6, Math.PI, '#d06020');
+    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(envScene, 0.03).texture;
+    // the device
+    phone = new THREE.Group(); scene.add(phone);
+    const frameMat = new THREE.MeshPhysicalMaterial({ color: '#d4d6dc', metalness: 1, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05 });
+    const backMat = new THREE.MeshPhysicalMaterial({ color: '#1d1e24', metalness: 0.2, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25, envMapIntensity: 0.6 });
+    const body = new THREE.Mesh(new RoundedBoxGeometry(PW, PH, PD, 6, 0.2), frameMat); phone.add(body);
+    // satin back glass
+    const backShape = new THREE.Mesh(new RoundedBoxGeometry(PW - 0.08, PH - 0.08, 0.01, 4, 0.004), backMat); backShape.position.z = -PD / 2 - 0.004; phone.add(backShape);
+    // black glass front with the screen inset
+    const shape = new THREE.Shape(); const sw = PW - 0.1, sh = PH - 0.1, r = 0.16;
+    shape.moveTo(-sw / 2 + r, -sh / 2); shape.lineTo(sw / 2 - r, -sh / 2); shape.quadraticCurveTo(sw / 2, -sh / 2, sw / 2, -sh / 2 + r);
+    shape.lineTo(sw / 2, sh / 2 - r); shape.quadraticCurveTo(sw / 2, sh / 2, sw / 2 - r, sh / 2); shape.lineTo(-sw / 2 + r, sh / 2);
+    shape.quadraticCurveTo(-sw / 2, sh / 2, -sw / 2, sh / 2 - r); shape.lineTo(-sw / 2, -sh / 2 + r); shape.quadraticCurveTo(-sw / 2, -sh / 2, -sw / 2 + r, -sh / 2);
+    const glassFront = new THREE.Mesh(new THREE.ShapeGeometry(shape, 8), new THREE.MeshStandardMaterial({ color: '#050507', roughness: 0.1, metalness: 0 }));
+    glassFront.position.z = PD / 2 + 0.002; phone.add(glassFront);
+    screenCanvas = document.createElement('canvas'); screenCanvas.width = 540; screenCanvas.height = 1140; screenCtx = screenCanvas.getContext('2d');
+    screenTex = new THREE.CanvasTexture(screenCanvas); screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.anisotropy = 8;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.16, PH - 0.2), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
+    scr.position.z = PD / 2 + 0.004; phone.add(scr);
+    // glossy cover glass that picks up the strips (the moving sheen)
+    const cover = new THREE.Mesh(new THREE.ShapeGeometry(shape, 8), new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.04, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, envMapIntensity: 1.6 }));
+    cover.position.z = PD / 2 + 0.006; phone.add(cover);
+    // sensor island + side buttons on the back
+    const isl = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.62, 0.05, 4, 0.12), frameMat); isl.position.set(-0.36, 1.08, -PD / 2 - 0.03); phone.add(isl);
+    const lensMat = new THREE.MeshPhysicalMaterial({ color: '#08080c', metalness: 0.3, roughness: 0.05, clearcoat: 1 });
+    [[-0.5, 1.22], [-0.22, 0.94]].forEach(([x, y]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 32), lensMat); l.rotation.x = Math.PI / 2; l.position.set(x, y, -PD / 2 - 0.05); phone.add(l); });
+    [[0.62, 0.35], [0.95, 0.55]].forEach(([y, len], i) => { const b = new THREE.Mesh(new RoundedBoxGeometry(0.04, len * 0.5, 0.06, 2, 0.02), frameMat); b.position.set(i ? PW / 2 + 0.01 : -PW / 2 - 0.01, y, 0); phone.add(b); });
+    // soft contact glow/shadow floating below
+    const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
+    const sgr = sg.createRadialGradient(64, 64, 4, 64, 64, 62); sgr.addColorStop(0, 'rgba(60,0,20,0.55)'); sgr.addColorStop(1, 'rgba(60,0,20,0)'); sg.fillStyle = sgr; sg.fillRect(0, 0, 128, 128);
+    const st = new THREE.CanvasTexture(sc);
+    shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.7), new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false }));
+    shadow.position.set(0, -2.15, 0); shadow.rotation.x = -Math.PI / 2 + 0.25; scene.add(shadow);
+    // lights: warm key and two rim lights that sweep
+    const key = new THREE.DirectionalLight('#fff1e0', 1.2); key.position.set(2, 3, 5); scene.add(key);
+    rimL = new THREE.DirectionalLight('#ffffff', 3.0); scene.add(rimL);
+    rimR = new THREE.DirectionalLight('#ffd0a0', 2.0); scene.add(rimR);
+    camera.fov = 30; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.35, 0.4, 0.92));
+    composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, { camera }) {
+    const k = t / DUR;
+    // slow turn from a three-quarter back view to almost frontal, with a gentle float
+    phone.rotation.y = -2.1 + 2.32 * ease.inOut(seg(t, 0, 2.7)) + 0.05 * Math.sin(t * 1.3);
+    phone.rotation.x = 0.1 - 0.08 * k; phone.rotation.z = 0.12 - 0.14 * ease.inOut(k);
+    phone.position.y = 0.12 + 0.06 * Math.sin(t * 1.9);
+    shadow.material.opacity = 0.9 - 0.15 * Math.sin(t * 1.9);
+    camera.position.set(0.3 - 0.5 * k, 0.5 - 0.3 * k, 8.4 - 0.9 * ease.inOut(k)); camera.lookAt(0, 0.0, 0);
+    const a = t * 1.4;
+    rimL.position.set(-4 * Math.cos(a), 2, -4 * Math.sin(a) - 2); rimL.intensity = 3.0 * ease.inOut(seg(t, 0, 0.7)); rimR.intensity = 2.0 * ease.inOut(seg(t, 0, 0.7));
+    rimR.position.set(4, -1 + 2 * k, -3);
+    drawScreen(t);
+  },
+});
+</script></body></html>

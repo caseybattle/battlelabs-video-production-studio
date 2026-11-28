@@ -1,0 +1,99 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Topple</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./_lib/three.module.js","three/addons/":"./_lib/jsm/"}}</script></head><body>
+<script type="module">
+// Topple (our style): a curving line of tall painted dominoes on a sunlit oak table. Each one carries a stage of
+// the process; the chain runs, and the last, tallest piece falls flat to show the result. Low camera, shallow focus.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { clip, loadFont, canvasTex, seg, ease, rand, W, H } from './_lib/clip.js';
+
+const WORDS = ['IDEA', 'SCRIPT', 'VISUALS', 'SOUND', 'EDIT', 'SHIP'];
+const COLS = ['#f4efe6', '#f2c14e', '#4fb0a5', '#5b7fd1', '#9b6fd1', '#ff5a36'];
+let pieces = [], bokeh, path;
+
+function faceTex(word, col, big) {
+  return canvasTex(256, 512, (g, w, h) => {
+    g.fillStyle = col; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(0, h * 0.5 - 2, w, 4);
+    const light = col === '#f4efe6' || col === '#f2c14e';
+    g.fillStyle = light ? '#1d1b18' : '#ffffff';
+    g.save(); g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2);
+    let fs = big ? 96 : 80; g.font = `900 ${fs}px Arial Black, Arial, sans-serif`;
+    while (g.measureText(word).width > h * 0.86) { fs -= 4; g.font = `900 ${fs}px Arial Black, Arial, sans-serif`; }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, 0, 4); g.restore();
+  });
+}
+
+clip({
+  duration: 4.6,
+  async setup(ctx) {
+    const { scene, camera, renderer } = ctx;
+    renderer.toneMappingExposure = 1.05;
+    scene.background = new THREE.Color('#efe2cc');
+    scene.fog = new THREE.Fog('#efe2cc', 12, 26);
+    const oak = canvasTex(1024, 1024, (g, w, h) => {
+      g.fillStyle = '#c8935c'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 160; i++) {
+        const y = rand(i) * h, a = 0.05 + rand(i + 9) * 0.1;
+        g.strokeStyle = rand(i + 3) > 0.5 ? `rgba(110,62,28,${a})` : `rgba(240,200,150,${a})`;
+        g.lineWidth = 1 + rand(i + 5) * 5; g.beginPath(); g.moveTo(0, y);
+        for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x / 90 + i) * 6);
+        g.stroke();
+      }
+    }, { repeat: [2, 2] });
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ map: oak, roughness: 0.55 }));
+    table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
+    // curving path across the table toward camera-left
+    path = new THREE.CatmullRomCurve3([new THREE.Vector3(-1.2, 0, -9), new THREE.Vector3(0.9, 0, -6.2),
+      new THREE.Vector3(-0.6, 0, -3.2), new THREE.Vector3(0.3, 0, -0.9), new THREE.Vector3(0, 0, 0.4)]);
+    const N = 22, Wd = 0.42, Hd = 0.84, Dd = 0.12;
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1), p = path.getPointAt(u), tan = path.getTangentAt(u);
+      const stage = Math.min(WORDS.length - 1, Math.floor(u * WORDS.length));
+      const isLast = i === N - 1, s = isLast ? 1.45 : 1;
+      const isHead = isLast || (stage < WORDS.length - 1 && (i === 0 || Math.floor(((i - 1) / (N - 1)) * WORDS.length) !== stage));
+      const col = COLS[stage];
+      const side = new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, clearcoat: 1 });
+      const face = isHead ? new THREE.MeshStandardMaterial({ map: faceTex(WORDS[stage], col, isLast), roughness: 0.35 }) : side;
+      const geo = new THREE.BoxGeometry(Wd * s, Hd * s, Dd * s);
+      geo.translate(0, Hd * s / 2, -Dd * s / 2);          // pivot at the bottom front edge (falls toward +z local)
+      const m = new THREE.Mesh(geo, [side, side, side, side, face, side]);
+      m.castShadow = m.receiveShadow = true;
+      const g = new THREE.Group(); g.position.copy(p);
+      g.rotation.y = Math.atan2(tan.x, tan.z); g.add(m); scene.add(g);
+      // place pivot on the front face line
+      m.position.z = Dd * s / 2;
+      const gap = (path.getLength() / (N - 1)) - Dd; const lean = isLast ? Math.PI / 2 : Math.asin(Math.min(0.98, gap / Hd)) + 0.02;
+      pieces.push({ m, t0: 0.4 + i * 0.15, last: isLast, lean: isLast ? 0.11 : lean });
+    }
+    // warm low sun + sky fill
+    const sun = new THREE.DirectionalLight('#ffd9a0', 3.4); sun.position.set(-5, 7, 5); sun.target.position.set(0, 0, -1);
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 25 });
+    sun.shadow.bias = -0.0004; sun.shadow.radius = 4; scene.add(sun, sun.target);
+    scene.add(new THREE.HemisphereLight('#e6efff', '#c8935c', 1.2));
+    camera.fov = 34; camera.updateProjectionMatrix();
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    bokeh = new BokehPass(scene, camera, { focus: 6, aperture: 0.0035, maxblur: 0.008 });
+    composer.addPass(bokeh); composer.addPass(new OutputPass());
+    ctx.composer = composer;
+  },
+  frame(t, { camera }) {
+    pieces.forEach((p) => {
+      if (p.last) { const k = t - p.t0; p.m.rotation.x = k > 0 ? -p.lean * Math.sin(k * 9) * Math.exp(-k * 3.2) : 0; return; }
+      const k = seg(t, p.t0, p.t0 + 0.26);
+      p.m.rotation.x = ease.in(k) * p.lean;
+    });
+    // low camera tracks the wave down the line
+    const u = ease.inOut(seg(t, 0.2, 4.3));
+    camera.position.set(2.6 - 0.7 * u, 3.6 - 0.9 * u, 4.6 - 0.6 * u);
+    const wave = path.getPointAt(Math.min(1, seg(t, 0.4, 0.4 + 0.15 * 21)));
+    camera.lookAt(-0.3, 0.2, -3.4 + 2.2 * u);
+    bokeh.uniforms.focus.value = camera.position.distanceTo(wave);
+  },
+});
+</script></body></html>

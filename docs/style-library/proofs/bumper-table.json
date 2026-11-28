@@ -1,0 +1,1180 @@
+{
+ "name": "Bumper Table proof",
+ "width": 1080,
+ "height": 1920,
+ "fps": 30,
+ "duration": 1.0,
+ "background": {
+  "type": "solid",
+  "color": "#f3ece0"
+ },
+ "world": {
+  "env": "studio",
+  "envIntensity": 0.3,
+  "exposure": 1.0,
+  "floor": false,
+  "shadowSoftness": 0.6,
+  "softShadows": true,
+  "fog": false,
+  "sky": false,
+  "unrealOutput": "plate"
+ },
+ "grade": {
+  "contrast": 1.05,
+  "saturation": 1.1,
+  "temperature": 0.02,
+  "vignette": 0.05,
+  "grain": 0.015,
+  "bloom": 0.15,
+  "sharpen": 0.15
+ },
+ "layers": [
+  {
+   "id": "caption",
+   "type": "text",
+   "props": {
+    "text": "Every hit lands",
+    "font": "Inter",
+    "weight": "800",
+    "size": 50,
+    "color": "#1d1b18",
+    "bg": "#f2c84b",
+    "bgOpacity": 1,
+    "bgPad": 22,
+    "bgRadius": 10,
+    "x": 0.5,
+    "y": 0.105,
+    "maxWidth": 0.84,
+    "align": "center",
+    "lineHeight": 1.0,
+    "reveal": "none",
+    "exit": "none",
+    "shadow": 0,
+    "glow": 0
+   }
+  },
+  {
+   "id": "field",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     -0.1,
+     -3.0
+    ],
+    "scale": [
+     5.6,
+     0.2,
+     12.0
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.55,
+    "clearcoat": 0.6,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "texture": "tex/bumper-table_field.png"
+   }
+  },
+  {
+   "id": "cab_l",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -3.05,
+     0.25,
+     -3.0
+    ],
+    "scale": [
+     0.5,
+     0.9,
+     12.5
+    ],
+    "color": "#b9a7d9",
+    "metalness": 0.0,
+    "roughness": 0.4,
+    "clearcoat": 0.4,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "cab_r",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     3.05,
+     0.25,
+     -3.0
+    ],
+    "scale": [
+     0.5,
+     0.9,
+     12.5
+    ],
+    "color": "#b9a7d9",
+    "metalness": 0.0,
+    "roughness": 0.4,
+    "clearcoat": 0.4,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "cab_t",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0.25,
+     -9.25
+    ],
+    "scale": [
+     6.6,
+     0.9,
+     0.5
+    ],
+    "color": "#b9a7d9",
+    "metalness": 0.0,
+    "roughness": 0.4,
+    "clearcoat": 0.4,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "apron",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     0.2,
+     3.2
+    ],
+    "scale": [
+     6.6,
+     0.6,
+     0.5
+    ],
+    "color": "#5bb8b0",
+    "metalness": 0.0,
+    "roughness": 0.4,
+    "clearcoat": 0.4,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "backbox",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     0,
+     2.4,
+     -9.6
+    ],
+    "scale": [
+     6.6,
+     4.4,
+     0.6
+    ],
+    "color": "#b9a7d9",
+    "metalness": 0.0,
+    "roughness": 0.4,
+    "clearcoat": 0.3,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "backart",
+   "type": "mesh",
+   "props": {
+    "shape": "plane",
+    "position": [
+     0,
+     2.5,
+     -9.29
+    ],
+    "scale": [
+     6.0,
+     3.1,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.93,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "texture": "tex/bumper-table_back.png"
+   }
+  },
+  {
+   "id": "rail-1",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -2.65,
+     0.12,
+     -2.4
+    ],
+    "scale": [
+     0.12,
+     9.8,
+     0.12
+    ],
+    "color": "#2e3238",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "sling-1",
+   "type": "mesh",
+   "props": {
+    "shape": "roundedBox",
+    "position": [
+     -1.65,
+     0.18,
+     0.4667
+    ],
+    "scale": [
+     0.35,
+     0.36,
+     1.3
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.4,
+    "clearcoat": 0.5,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     -24,
+     0
+    ]
+   }
+  },
+  {
+   "id": "slingr-1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     -1.5,
+     0.2,
+     0.4667
+    ],
+    "scale": [
+     0.06,
+     0.3,
+     1.35
+    ],
+    "color": "#2e3238",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     -24,
+     0
+    ]
+   }
+  },
+  {
+   "id": "flip-1",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.05,
+     0.16,
+     1.8
+    ],
+    "scale": [
+     0.34,
+     1.15,
+     0.34
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.35,
+    "clearcoat": 0.6,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     -62
+    ]
+   }
+  },
+  {
+   "id": "flipr-1",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     -1.05,
+     0.1,
+     1.8
+    ],
+    "scale": [
+     0.38,
+     1.2,
+     0.2
+    ],
+    "color": "#5bb8b0",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     -62
+    ]
+   }
+  },
+  {
+   "id": "rail1",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     2.65,
+     0.12,
+     -2.4
+    ],
+    "scale": [
+     0.12,
+     9.8,
+     0.12
+    ],
+    "color": "#2e3238",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "sling1",
+   "type": "mesh",
+   "props": {
+    "shape": "roundedBox",
+    "position": [
+     1.65,
+     0.18,
+     0.4667
+    ],
+    "scale": [
+     0.35,
+     0.36,
+     1.3
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.4,
+    "clearcoat": 0.5,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     24,
+     0
+    ]
+   }
+  },
+  {
+   "id": "slingr1",
+   "type": "mesh",
+   "props": {
+    "shape": "box",
+    "position": [
+     1.5,
+     0.2,
+     0.4667
+    ],
+    "scale": [
+     0.06,
+     0.3,
+     1.35
+    ],
+    "color": "#2e3238",
+    "metalness": 0.0,
+    "roughness": 0.7,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     0,
+     24,
+     0
+    ]
+   }
+  },
+  {
+   "id": "flip1",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     1.05,
+     0.16,
+     1.8
+    ],
+    "scale": [
+     0.34,
+     1.15,
+     0.34
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.35,
+    "clearcoat": 0.6,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     62
+    ]
+   }
+  },
+  {
+   "id": "flipr1",
+   "type": "mesh",
+   "props": {
+    "shape": "capsule",
+    "position": [
+     1.05,
+     0.1,
+     1.8
+    ],
+    "scale": [
+     0.38,
+     1.2,
+     0.2
+    ],
+    "color": "#5bb8b0",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "rotation": [
+     90,
+     0,
+     62
+    ]
+   }
+  },
+  {
+   "id": "b0_skirt",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     0.0,
+     0.08,
+     -5.8667
+    ],
+    "scale": [
+     1.0,
+     0.14,
+     1.0
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.35,
+    "clearcoat": 0.5,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "b0_body",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     0.0,
+     0.36,
+     -5.8667
+    ],
+    "scale": [
+     0.76,
+     0.44,
+     0.76
+    ],
+    "color": "#e74c3c",
+    "metalness": 0.0,
+    "roughness": 0.3,
+    "clearcoat": 0.7,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "b0_cap",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     0.0,
+     0.65,
+     -5.8667
+    ],
+    "scale": [
+     0.86,
+     0.15,
+     0.86
+    ],
+    "color": "#e74c3c",
+    "metalness": 0.0,
+    "roughness": 0.25,
+    "clearcoat": 0.8,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "emissive": "#e74c3c",
+    "emissiveIntensity": 0.8
+   }
+  },
+  {
+   "id": "b0_word",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     0.0,
+     0.735,
+     -5.8467
+    ],
+    "scale": [
+     0.22,
+     0.22,
+     1
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     -90,
+     0,
+     0
+    ],
+    "text3d": "WIN",
+    "depth3d": 0.01
+   }
+  },
+  {
+   "id": "b1_skirt",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     -1.4667,
+     0.08,
+     -4.2
+    ],
+    "scale": [
+     1.0,
+     0.14,
+     1.0
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.35,
+    "clearcoat": 0.5,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "b1_body",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     -1.4667,
+     0.36,
+     -4.2
+    ],
+    "scale": [
+     0.76,
+     0.44,
+     0.76
+    ],
+    "color": "#5bb8b0",
+    "metalness": 0.0,
+    "roughness": 0.3,
+    "clearcoat": 0.7,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "b1_cap",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     -1.4667,
+     0.65,
+     -4.2
+    ],
+    "scale": [
+     0.86,
+     0.15,
+     0.86
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.25,
+    "clearcoat": 0.8,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "emissive": "#000000",
+    "emissiveIntensity": 0
+   }
+  },
+  {
+   "id": "b1_word",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     -1.4667,
+     0.735,
+     -4.18
+    ],
+    "scale": [
+     0.22,
+     0.22,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     -90,
+     0,
+     0
+    ],
+    "text3d": "HOOK",
+    "depth3d": 0.01
+   }
+  },
+  {
+   "id": "b2_skirt",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     1.4667,
+     0.08,
+     -4.2
+    ],
+    "scale": [
+     1.0,
+     0.14,
+     1.0
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.35,
+    "clearcoat": 0.5,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "b2_body",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     1.4667,
+     0.36,
+     -4.2
+    ],
+    "scale": [
+     0.76,
+     0.44,
+     0.76
+    ],
+    "color": "#f2c84b",
+    "metalness": 0.0,
+    "roughness": 0.3,
+    "clearcoat": 0.7,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "b2_cap",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     1.4667,
+     0.65,
+     -4.2
+    ],
+    "scale": [
+     0.86,
+     0.15,
+     0.86
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.25,
+    "clearcoat": 0.8,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "emissive": "#000000",
+    "emissiveIntensity": 0
+   }
+  },
+  {
+   "id": "b2_word",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     1.4667,
+     0.735,
+     -4.18
+    ],
+    "scale": [
+     0.22,
+     0.22,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     -90,
+     0,
+     0
+    ],
+    "text3d": "BUILD",
+    "depth3d": 0.01
+   }
+  },
+  {
+   "id": "b3_skirt",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     0.0,
+     0.08,
+     -2.6
+    ],
+    "scale": [
+     1.0,
+     0.14,
+     1.0
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.35,
+    "clearcoat": 0.5,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "b3_body",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     0.0,
+     0.36,
+     -2.6
+    ],
+    "scale": [
+     0.76,
+     0.44,
+     0.76
+    ],
+    "color": "#b9a7d9",
+    "metalness": 0.0,
+    "roughness": 0.3,
+    "clearcoat": 0.7,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "b3_cap",
+   "type": "mesh",
+   "props": {
+    "shape": "cylinder",
+    "position": [
+     0.0,
+     0.65,
+     -2.6
+    ],
+    "scale": [
+     0.86,
+     0.15,
+     0.86
+    ],
+    "color": "#ffffff",
+    "metalness": 0.0,
+    "roughness": 0.25,
+    "clearcoat": 0.8,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true,
+    "emissive": "#000000",
+    "emissiveIntensity": 0
+   }
+  },
+  {
+   "id": "b3_word",
+   "type": "mesh",
+   "props": {
+    "shape": "text3d",
+    "position": [
+     0.0,
+     0.735,
+     -2.58
+    ],
+    "scale": [
+     0.22,
+     0.22,
+     1
+    ],
+    "color": "#1d1b18",
+    "metalness": 0.0,
+    "roughness": 0.6,
+    "clearcoat": 0.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": false,
+    "receiveShadow": true,
+    "rotation": [
+     -90,
+     0,
+     0
+    ],
+    "text3d": "SHIP",
+    "depth3d": 0.01
+   }
+  },
+  {
+   "id": "ball",
+   "type": "mesh",
+   "props": {
+    "shape": "sphere",
+    "position": [
+     -0.8,
+     0.27,
+     -5.2667
+    ],
+    "scale": [
+     0.54,
+     0.54,
+     0.54
+    ],
+    "color": "#f4f6f9",
+    "metalness": 0.55,
+    "roughness": 0.12,
+    "clearcoat": 1.0,
+    "spin": [
+     0,
+     0,
+     0
+    ],
+    "float": 0,
+    "castShadow": true,
+    "receiveShadow": true
+   }
+  },
+  {
+   "id": "key",
+   "type": "light",
+   "props": {
+    "kind": "directional",
+    "intensity": 3.4,
+    "color": "#fff4e2",
+    "position": [
+     1.5,
+     13.0,
+     3.0
+    ],
+    "target": [
+     0,
+     0.3,
+     -2.65
+    ],
+    "castShadow": true
+   }
+  },
+  {
+   "id": "fill",
+   "type": "light",
+   "props": {
+    "kind": "hemisphere",
+    "intensity": 0.8,
+    "color": "#fffaf0",
+    "groundColor": "#e8dcc6",
+    "castShadow": false
+   }
+  },
+  {
+   "id": "camera",
+   "type": "camera",
+   "props": {
+    "position": [
+     0,
+     9.0,
+     12.5
+    ],
+    "target": [
+     0,
+     0.3,
+     -2.65
+    ],
+    "fov": 30,
+    "dof": false
+   }
+  }
+ ]
+}

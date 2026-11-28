@@ -1,0 +1,8 @@
+{
+  "name": "motion-foundry",
+  "productName": "Motion Foundry",
+  "version": "1.0.0",
+  "description": "Motion graphics and 3D video studio",
+  "main": "main.js",
+  "private": true
+}

@@ -1,0 +1,198 @@
+<title>Motion Foundry Field Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Archivo+Narrow:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a production slate. One reading column, a pipeline strip, then capability sheets set like call sheets. */
+:root {
+  --bg: #f6f8fb; --surface: #ffffff; --ink: #14202e; --muted: #556275; --line: #d9e0ea;
+  --accent: #1f5fd1; --accent-soft: #e3ecfb; --hot: #e0612a; --ok: #1d8a5a; --warn: #b7791f;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --narrow: "Archivo Narrow", "Arial Narrow", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1621; --surface: #172131; --ink: #e8eef6; --muted: #9aa8bb; --line: #2a3850;
+  --accent: #7fa8ff; --accent-soft: #1d2c47; --hot: #ff8a57; --ok: #4cc38a; --warn: #e0b057; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1621; --surface: #172131; --ink: #e8eef6; --muted: #9aa8bb; --line: #2a3850;
+  --accent: #7fa8ff; --accent-soft: #1d2c47; --hot: #ff8a57; --ok: #4cc38a; --warn: #e0b057; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--display); }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h1 { font: 800 clamp(2.2rem, 6vw, 3.6rem)/1.02 var(--display); letter-spacing: -0.02em; }
+h2 { font: 800 1.6rem/1.15 var(--display); letter-spacing: -0.01em; }
+h3 { font: 700 1.05rem/1.25 var(--narrow); letter-spacing: 0.01em; }
+p { margin: 0; max-width: 66ch; }
+.label { font: 600 0.72rem/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+section { display: grid; gap: 18px; margin-top: 56px; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* slate header */
+.slate { display: grid; gap: 18px; }
+.slate-bar { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.slate-bar span { font: 500 0.8rem/1.4 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.slate-bar b { color: var(--ink); font-weight: 600; }
+.lede { font-size: 1.15rem; color: var(--muted); }
+
+/* pipeline */
+.pipe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.step { padding: 18px 16px 20px; display: grid; gap: 8px; align-content: start; position: relative; min-width: 0; }
+.step + .step { border-left: 1px solid var(--line); }
+.step .n { font: 600 0.75rem/1 var(--mono); color: var(--accent); }
+.step p { font-size: 0.92rem; color: var(--muted); }
+.step.gpu { background: var(--accent-soft); }
+.where { font: 500 0.72rem/1.3 var(--mono); color: var(--ink); }
+@media (max-width: 760px) { .pipe { grid-template-columns: 1fr; } .step + .step { border-left: 0; border-top: 1px solid var(--line); } }
+
+/* uses */
+.uses { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.use { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); display: grid; gap: 8px; align-content: start; min-width: 0; }
+.use .fmt { font: 500 0.75rem/1 var(--mono); color: var(--hot); }
+.use p { font-size: 0.93rem; color: var(--muted); }
+
+/* capability sheet */
+.sheet { border-top: 2px solid var(--ink); }
+.row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.row h3 { padding-top: 2px; }
+.row ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.row li { font-size: 0.9rem; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+@media (max-width: 640px) { .row { grid-template-columns: 1fr; gap: 10px; } }
+
+/* bridge table */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; min-width: 560px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 0.92rem; }
+th { font: 600 0.72rem/1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+.pill { display: inline-block; font: 600 0.72rem/1 var(--mono); padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.pill.next { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.pill.built { color: var(--accent); background: var(--accent-soft); }
+
+/* proof */
+.proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.fact { padding: 16px 18px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 6px 6px 0; display: grid; gap: 6px; min-width: 0; }
+.fact .v { font: 600 1.25rem/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.fact p { font-size: 0.88rem; color: var(--muted); }
+
+/* claude drives */
+pre { margin: 0; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; font: 400 0.84rem/1.65 var(--mono); }
+pre .c { color: var(--muted); }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.note { font-size: 0.92rem; color: var(--muted); }
+footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header class="slate">
+    <div class="slate-bar">
+      <span>PROD <b>Motion Foundry</b></span>
+      <span>FORMAT <b>1080×1920 · 30 fps</b></span>
+      <span>3D <b>Three.js + Unreal 5.9</b></span>
+      <span>GPU <b>RTX PRO 6000</b></span>
+    </div>
+    <h1>What Motion Foundry can make</h1>
+    <p class="lede">Motion Foundry is a desktop studio for motion graphics and 3D that Claude can drive directly. It renders every frame the same way every time, so previews and exports agree. Unreal Engine renders on a rented GPU and its frames come back in as a layer.</p>
+  </header>
+
+  <section aria-labelledby="pipe-h">
+    <span class="label">How a shot travels</span>
+    <h2 id="pipe-h">One timeline, two renderers</h2>
+    <div class="pipe">
+      <div class="step"><span class="n">01 · BUILD</span><h3>Scene in Motion Foundry</h3><p>Type, shapes, images, captions, particles, music and 3D objects on one timeline, saved as a scene file.</p><span class="where">On your PC</span></div>
+      <div class="step gpu"><span class="n">02 · EXPORT</span><h3>3D goes to Unreal</h3><p>Geometry, per-frame animation, camera and lights are packaged and rebuilt as an Unreal sequence.</p><span class="where">Higgsfield GPU box</span></div>
+      <div class="step gpu"><span class="n">03 · RENDER</span><h3>Movie Render Queue</h3><p>Unreal lights it with Lumen and renders PNG frames, either with transparency or as a full-frame plate.</p><span class="where">Higgsfield GPU box</span></div>
+      <div class="step"><span class="n">04 · RETURN</span><h3>Frames come home</h3><p>The frames are uploaded, downloaded, checked and placed back where the 3D was. The 2D stays on top. Then export.</p><span class="where">On your PC</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="uses-h">
+    <span class="label">For your channels</span>
+    <h2 id="uses-h">What you can use it for</h2>
+    <div class="uses">
+      <div class="use"><span class="fmt">9:16 · MP4</span><h3>Social reels</h3><p>Kinetic headlines, word-timed captions, beat-synced cuts and a 3D hero object. Captions-per-scene and overlays are built in.</p></div>
+      <div class="use"><span class="fmt">9:16 or 16:9</span><h3>App promos</h3><p>Phone screenshots or screen recordings on 3D devices, glass panels, depth of field and a clean call to action at the end.</p></div>
+      <div class="use"><span class="fmt">9:16 · 1:1</span><h3>KDP book trailers</h3><p>A 3D book cover turning in soft light, pull quotes set in large type, page-turn transitions and a link card for theresetmethod.live.</p></div>
+      <div class="use"><span class="fmt">GIF · PNG</span><h3>Carousel and post assets</h3><p>Stills, contact sheets, looping GIFs and transparent PNG sequences for Canva, ChatCut or other editors.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="cap-h">
+    <span class="label">The toolkit</span>
+    <h2 id="cap-h">Everything on the timeline</h2>
+    <div class="sheet">
+      <div class="row"><h3>Type</h3><ul><li>Kinetic text presets</li><li>Gradient fills</li><li>Glow</li><li>Text on an arc</li><li>Highlight sweeps</li><li>Extruded 3D text</li><li>16 Google font families</li><li>Word-timed captions from Whisper</li></ul></div>
+      <div class="row"><h3>2D graphics</h3><ul><li>Shapes, rings, stars, progress bars</li><li>Images and video</li><li>Image sequences</li><li>Green-screen keying</li><li>Particles</li><li>Masks and mattes</li><li>Parenting and nulls</li></ul></div>
+      <div class="row"><h3>3D</h3><ul><li>Primitives and rounded boxes</li><li>GLB and glTF models</li><li>Lights and HDRI skies</li><li>Glass</li><li>Camera with depth of field</li><li>Floor shadows</li><li>Move, rotate and scale handles</li></ul></div>
+      <div class="row"><h3>Editing</h3><ul><li>Nested compositions</li><li>Transitions</li><li>Markers and snapping</li><li>Speed ramps</li><li>Graph editor for easing</li><li>Undo history</li></ul></div>
+      <div class="row"><h3>Sound</h3><ul><li>Music, voice and effects mixing</li><li>Auto-ducking under voice</li><li>Fades</li><li>Beat detection</li><li>Animation driven by the music</li></ul></div>
+      <div class="row"><h3>Finishing</h3><ul><li>Bloom</li><li>Color LUTs (.cube)</li><li>Grade</li><li>Chromatic aberration</li><li>Sharpen</li><li>Film grain</li><li>Motion blur</li></ul></div>
+      <div class="row"><h3>Export</h3><ul><li>MP4 (H.264, BT.709 color)</li><li>WebM</li><li>GIF</li><li>PNG zip</li><li>Transparent PNG frames</li><li>Single stills</li><li>Contact sheets</li></ul></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="ue-h">
+    <span class="label">Unreal bridge</span>
+    <h2 id="ue-h">What Unreal adds today, and what comes next</h2>
+    <p class="note">Unreal's advantage is light: global illumination, real reflections and clean anti-aliasing. Its frames replace the preview 3D in Motion Foundry. The upgrades below are what would make Unreal shots look fully cinematic.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Feature</th><th>Status</th><th>What it gives the shot</th></tr></thead>
+        <tbody>
+          <tr><td>Geometry, animation, camera, lights</td><td><span class="pill ok">Working</span></td><td>Every frame of motion matches the Motion Foundry timeline within about 2% on screen</td></tr>
+          <tr><td>Lumen lighting and temporal AA</td><td><span class="pill ok">Working</span></td><td>Soft bounce light and clean edges</td></tr>
+          <tr><td>Transparent or full-frame renders</td><td><span class="pill ok">Working</span></td><td>3D under your 2D titles, or a full plate that keeps Unreal's glow</td></tr>
+          <tr><td>Return path to your PC</td><td><span class="pill ok">Working</span></td><td>One command packs and uploads on the GPU box; one command downloads, checks and places it on your PC</td></tr>
+          <tr><td>Fog, volumetric light, sun beams and sky</td><td><span class="pill built">Tested on GPU, fixes to confirm</span></td><td>Depth and atmosphere, the biggest jump toward a film look. Set in the scene's Unreal atmosphere panel. First GPU test: every setting applied and the fog hue matched exactly, but plates came out 1.5 stops dark and transparent renders kept a hazy background. Both are fixed in code and get confirmed on the next GPU run.</td></tr>
+          <tr><td>Floor with contact shadows</td><td><span class="pill built">Built, GPU test next</span></td><td>Objects sit on a matte floor that melts into the fog like a photo studio, instead of floating. Full-frame plates only.</td></tr>
+          <tr><td>Unreal materials</td><td><span class="pill next">Next</span></td><td>Brushed metal, frosted glass, fabric and emissive glow beyond basic paint</td></tr>
+          <tr><td>Niagara particles</td><td><span class="pill next">Next</span></td><td>Sparks, dust and light particles lit by the scene</td></tr>
+          <tr><td>Environments and scanned assets</td><td><span class="pill next">Next</span></td><td>Real-world sets and props instead of simple shapes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="proof-h">
+    <span class="label">Tested on this PC and the GPU box</span>
+    <h2 id="proof-h">Checked, with numbers</h2>
+    <div class="proof">
+      <div class="fact"><span class="v">0 / 255</span><p>Pixel difference between two renders of the same frame. Exports are repeatable.</p></div>
+      <div class="fact"><span class="v">0.055%</span><p>Pixels that changed by more than 16 levels after a full Unreal-style round trip. Edges and soft shadows survive.</p></div>
+      <div class="fact"><span class="v">90 frames / ~6 s</span><p>Unreal render time for a 1080×1920 test shot on the RTX PRO 6000.</p></div>
+      <div class="fact"><span class="v">~19 MB per second</span><p>Size of 1080×1920 PNG frames on the way back. A 30 second shot is about 570 MB.</p></div>
+      <div class="fact"><span class="v">−30 → −44 dB</span><p>Music level dropping under a voice track when ducking is on.</p></div>
+      <div class="fact"><span class="v">98 credits / hour</span><p>Higgsfield price for the GPU box. It bills only while it is running.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="drive-h">
+    <span class="label">Hands-free</span>
+    <h2 id="drive-h">How Claude drives it</h2>
+    <div class="two">
+      <div style="display:grid;gap:12px">
+        <p>Each step of a production has a command, so Claude can build, check and render without clicking. The same commands are available to any agent or script you give them to.</p>
+        <p class="note">Claude writes the scene file, renders key frames to look at, fixes what is off, and only then renders the full video. Paid steps such as GPU time or generated media are always cleared with you first.</p>
+      </div>
+<pre><span class="c"># check a scene before rendering</span>
+--validate scene.json
+<span class="c"># key frames to review</span>
+--sheet scene.json --out sheet.png --at 1,8,16,24
+<span class="c"># send the 3D to Unreal</span>
+--unreal scene.json --out shot/
+<span class="c"># bring the Unreal frames back in</span>
+--ue-attach scene.json --seq render/ --out final.json
+<span class="c"># final video</span>
+--render final.json --out promo.mp4</pre>
+    </div>
+  </section>
+
+  <footer>Motion Foundry desktop app, Windows. Unreal Engine 5.9 on a Higgsfield cloud GPU. Updated 26 November 2026.</footer>
+</div>
