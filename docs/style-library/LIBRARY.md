@@ -1,10 +1,10 @@
 # Battle Labs 3D Style Library for Motion Foundry
 
 Version 2, 2026-11-27. 37 original styles. Every name, description and prompt here was written from scratch for
-Battle Labs. Styles 01 to 19 (version 1): the public page named in `INSPIRATION-NOTES.md` was not opened while
+Battle Labs. Styles 01 to 19 (version 1): the public 3D style showcase that inspired this library was not opened while
 writing them, none of its prompt text or style names are used, and the grouping below is our own (by what carries
 the look, not by subject). Styles 20 to 37 (version 2): written from scratch from the one-line idea summaries in our
-own words in `INSPIRATION-NOTES.md`; the page was not reopened and none of its names or prompt text are used.
+own words (kept in private notes); the page was not reopened and none of its names or prompt text are used.
 
 Proof for style 01: `proofs/sunpatch-fourteen-looks.json` and `.png` (built by `proofs/build_sunpatch.py`).
 The proof reuses One Wall's existing look prints unchanged as textures, so any titles visible in them come from that
@@ -707,7 +707,7 @@ Ordinary sets made cinematic by where the camera stands and where the light is n
 # Version 2 additions (styles 20 to 37)
 
 Written 2026-11-27, from scratch, for Battle Labs. The starting point was only the one-line idea summaries in our
-own words in `INSPIRATION-NOTES.md` (for example "a tabletop mechanism whose motion IS the explanation"). The public
+own words, kept in private notes (for example "a tabletop mechanism whose motion IS the explanation"). The public
 page was not reopened, and none of its style names, descriptions or prompt text are used. Every medium, name, rule
 and prompt below is ours. They are filed under this library's own groups, plus one new group (G).
 

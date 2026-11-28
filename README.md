@@ -17,12 +17,14 @@ Watch the labelled reel of every style: [`_style-kit-reel_phone.mp4`](docs/style
 
 ## What you need
 
-| Tool | Version | For |
+| Tool | Tested with | For |
 | --- | --- | --- |
-| [Node.js](https://nodejs.org) | 20 or newer | the app, HyperFrames, builds |
-| [Python](https://python.org) | 3.11 or newer | clip capture, Blender runner |
-| [ffmpeg](https://ffmpeg.org) | 7 or newer, on PATH | encoding every video |
-| [Blender](https://blender.org) | 4.2 or newer (optional) | the photoreal rebuilds |
+| [Node.js](https://nodejs.org) | 24 (20 or newer should work) | the app, HyperFrames, builds |
+| [Python](https://python.org) | 3.14 (3.11 or newer should work) | clip capture, Blender runner |
+| [ffmpeg](https://ffmpeg.org) | 4.3, on PATH | encoding every video |
+| [Blender](https://blender.org) | 5.3 (optional; 4.2 or newer should work) | the photoreal rebuilds |
+
+Tested on Windows 11. HyperFrames is fetched by `npx` on first use (tested with version 0.9.104).
 
 ## Set up (once)
 
@@ -52,13 +54,13 @@ watch it live.
 ```
 cd docs/style-atlas-ours/hyperframes
 node sync-styles.mjs
-npx hyperframes render -o renders/demo.mp4 --workers 3
+npx hyperframes@0.9.104 render -o renders/demo.mp4 --workers 3
 ```
 
 Pick your own styles and words with variables (any slug from KIT.md):
 
 ```
-npx hyperframes render -o renders/mine.mp4 --workers 3 --variables "{\"style1\":\"studio-shot\",\"head1\":\"YOUR PRODUCT\",\"sub1\":\"lit like a studio\",\"style2\":\"marble-track\",\"head2\":\"EVERY STEP\",\"sub2\":\"rolls into the next\",\"style3\":\"puff\",\"head3\":\"BIG IDEAS\",\"sub3\":\"your-site.com\"}"
+npx hyperframes@0.9.104 render -o renders/mine.mp4 --workers 3 --variables "{\"style1\":\"studio-shot\",\"head1\":\"YOUR PRODUCT\",\"sub1\":\"lit like a studio\",\"style2\":\"marble-track\",\"head2\":\"EVERY STEP\",\"sub2\":\"rolls into the next\",\"style3\":\"puff\",\"head3\":\"BIG IDEAS\",\"sub3\":\"your-site.com\"}"
 ```
 
 Keep `--workers` at 3 or fewer: each worker runs three WebGL pages at once. Two finished examples are in
