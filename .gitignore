@@ -21,3 +21,10 @@ docs/style-atlas-ours/hyperframes/styles/
 docs/style-atlas-ours/hyperframes/renders/
 docs/style-atlas-ours/blender/.frames/
 .hyperframes/
+
+# looks engine: build output and dependencies
+vendor-engines/**/node_modules/
+vendor-engines/**/out/
+looks/**/out/
+**/.work/
+looks/studio/golden-plate/media/vo.wav

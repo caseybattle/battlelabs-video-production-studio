@@ -1,0 +1,10 @@
+# Hero layer: an alpha product clip (VP9 WebM) over a looping Blender plate, parallax camera; a text block above both.
+goal: "Layers test: hero alpha clip over a plate with a camera move"
+output: { ratio: "9:16", fps: 30, length_s: 3, platform: generic }
+look: { preset: noir-gold }
+shots:
+  - id: s01
+    t: [0, 3]
+    camera: parallax-3layer
+    content: { plate: bl-plate-shafts, hero: bl-hero-product }
+    text: { say: "Hero over plate", style: kinetic-rise }

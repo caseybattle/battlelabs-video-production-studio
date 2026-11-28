@@ -1,0 +1,31 @@
+# Smoke test of the tooling only: 6 s, 9:16, 3 shots, placeholder words, no voiceover.
+goal: "Smoke test: prove spec to stills, preview and final for every look"
+idea: "Three placeholder beats exercise every Phase 1 move and block"
+conceit: "one accent circle carries the eye across the first cut"
+output: { ratio: "9:16", fps: 30, length_s: 6, platform: generic }
+look: { preset: word-pop-candy }
+intensity: [4, 6, 5]
+hook: { proposition_by_s: 2.0, text: "Placeholder title" }
+shots:
+  - id: s01
+    t: [0.0, 2.0]
+    beat: "title lands"
+    frame: "centred title, title-safe"
+    camera: dolly-in-slow
+    content: { block: title-card, vars: { title: "Sample Title", kicker: "smoke test" } }
+    exit: match-cut-shape
+  - id: s02
+    t: [2.0, 4.0]
+    beat: "letters burst over a plate"
+    frame: "word upper third, line lower third"
+    camera: parallax-3layer
+    content: { plate: smoke-gradient-01, block: letter-burst, vars: { word: "ALPHA", position: upper } }
+    text: { say: "Placeholder line rises here", style: kinetic-rise }
+    exit: hard-cut
+  - id: s03
+    t: [4.0, 6.0]
+    beat: "end card"
+    camera: dolly-in-slow
+    content: { block: end-card, vars: { headline: "End Card Here", cta: "Button", sub: "placeholder sub line" } }
+banned: [linear-ease, star-wipe, all-elements-at-once]
+qa: [readcheck, overflow, safe-zone]

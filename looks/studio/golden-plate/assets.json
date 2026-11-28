@@ -1,0 +1,44 @@
+{
+ "assets": [
+  {
+   "id": "g01-plate-before",
+   "path": "media/plate_reel_0030.png",
+   "kind": "image",
+   "duration": null,
+   "fps": null,
+   "source": "Blender Cycles plate by Battle Labs (Motion Foundry desktop/blender), reframed 1.25x so the laptop sits below the caption band",
+   "prompt": "none",
+   "licence": "own work"
+  },
+  {
+   "id": "g01-plate-after",
+   "path": "media/plate_reel_0150.png",
+   "kind": "image",
+   "duration": null,
+   "fps": null,
+   "source": "Blender Cycles plate by Battle Labs (Motion Foundry desktop/blender), reframed 1.25x so the laptop sits below the caption band",
+   "prompt": "none",
+   "licence": "own work"
+  },
+  {
+   "id": "g01-vo",
+   "path": "media/vo.wav",
+   "kind": "audio",
+   "duration": 6,
+   "fps": null,
+   "source": "your own 6 s voice line reading the spec script (not shipped: the original take is a licensed voice). Without it, run with --no-sound or use --stage stills",
+   "prompt": "none",
+   "licence": "supply your own"
+  },
+  {
+   "id": "g01-vo-words",
+   "path": "media/vo.words.json",
+   "kind": "data",
+   "duration": null,
+   "fps": null,
+   "source": "word timestamps of the original VO take (whisper), kept so the burnt-in captions render without the audio",
+   "prompt": "none",
+   "licence": "own work"
+  }
+ ]
+}

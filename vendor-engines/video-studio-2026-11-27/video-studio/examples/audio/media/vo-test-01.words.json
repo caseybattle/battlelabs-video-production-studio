@@ -1,0 +1,72 @@
+{
+ "text": "This is a placeholder line. Every sound lands on its mark.",
+ "model": "base.en",
+ "words": [
+  {
+   "w": "This",
+   "start": 0.2,
+   "end": 0.34,
+   "start_asr": 0.0
+  },
+  {
+   "w": "is",
+   "start": 0.34,
+   "end": 0.5,
+   "start_asr": 0.34
+  },
+  {
+   "w": "a",
+   "start": 0.5,
+   "end": 0.62,
+   "start_asr": 0.5
+  },
+  {
+   "w": "placeholder",
+   "start": 0.62,
+   "end": 0.94,
+   "start_asr": 0.62
+  },
+  {
+   "w": "line.",
+   "start": 0.94,
+   "end": 1.52,
+   "start_asr": 0.94
+  },
+  {
+   "w": "Every",
+   "start": 2.59,
+   "end": 2.78,
+   "start_asr": 2.46
+  },
+  {
+   "w": "sound",
+   "start": 2.78,
+   "end": 3.08,
+   "start_asr": 2.78
+  },
+  {
+   "w": "lands",
+   "start": 3.08,
+   "end": 3.38,
+   "start_asr": 3.08
+  },
+  {
+   "w": "on",
+   "start": 3.38,
+   "end": 3.62,
+   "start_asr": 3.38
+  },
+  {
+   "w": "its",
+   "start": 3.62,
+   "end": 3.76,
+   "start_asr": 3.62
+  },
+  {
+   "w": "mark.",
+   "start": 3.76,
+   "end": 4.02,
+   "start_asr": 3.76
+  }
+ ]
+}

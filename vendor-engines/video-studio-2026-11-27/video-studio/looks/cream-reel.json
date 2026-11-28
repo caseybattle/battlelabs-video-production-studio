@@ -1,0 +1,102 @@
+{
+  "id": "cream-reel",
+  "description": "Reel kit look: warm cream ground with drifting peach glows, a faint dot grid and light grain; warm near-black ink and one vermilion accent. Four type voices: heavy tight grotesque, condensed italic serif for accent words, monospace for chips and code, one handwritten face.",
+  "palette": {
+    "bg": "#F4EBE1",
+    "surface": "#FFFFFF",
+    "ink": "#1F1A17",
+    "mid": "#8C8178",
+    "accent": "#CC2200"
+  },
+  "semantic": {
+    "ok": "#2E9E5B"
+  },
+  "backdrop": {
+    "from": "#F8F1E9",
+    "to": "#EFE1D4",
+    "blobs": [
+      "#F6C2A4",
+      "#F9D9C4",
+      "#F3AE8E"
+    ],
+    "dots": {
+      "color": "#B9A797",
+      "gap": 36,
+      "size": 2.6,
+      "opacity": 0.45
+    },
+    "blob_opacity": 0.72,
+    "corner_glow": {
+      "color": "#F2A384",
+      "opacity": 0.6,
+      "at": "top right"
+    }
+  },
+  "fonts": {
+    "display": {
+      "family": "Inter",
+      "weight": 900,
+      "tracking": "-0.045em",
+      "licence": "SIL OFL 1.1",
+      "source": "HyperFrames bundled font (Inter 400/700/900), resolves by name"
+    },
+    "body": {
+      "family": "Inter",
+      "weight": 700,
+      "licence": "SIL OFL 1.1",
+      "source": "HyperFrames bundled font, resolves by name"
+    },
+    "accent": {
+      "family": "Instrument Serif",
+      "weight": 400,
+      "style": "italic",
+      "google": "Instrument+Serif:ital@1",
+      "fallback": "'Playfair Display',serif",
+      "licence": "SIL OFL 1.1",
+      "source": "Google Fonts (OFL), not bundled: build.mjs adds a Google Fonts link per composition and the HyperFrames compiler embeds the face at render time (network on first render, then cached)"
+    },
+    "mono": {
+      "family": "JetBrains Mono",
+      "weight": 400,
+      "licence": "SIL OFL 1.1",
+      "source": "HyperFrames bundled font (400/700), resolves by name"
+    },
+    "hand": {
+      "family": "Caveat",
+      "weight": 700,
+      "google": "Caveat:wght@700",
+      "fallback": "cursive",
+      "licence": "SIL OFL 1.1",
+      "source": "Google Fonts (OFL), not bundled: same route as accent"
+    }
+  },
+  "captions": {
+    "style": "word-box"
+  },
+  "type_scale": {
+    "unit": "px at 1080 short side",
+    "display": 120,
+    "h1": 92,
+    "h2": 68,
+    "body": 42,
+    "caption": 30
+  },
+  "lighting": "high-key soft, warm",
+  "lut": "clean-neutral-01",
+  "grain_pct": 3,
+  "vignette_pct": 5,
+  "texture": {
+    "type": "paper",
+    "strength_pct": 3
+  },
+  "motion": {
+    "enter": "curves.ease-out-expo",
+    "exit": "curves.ease-in-expo",
+    "camera": "curves.ease-in-out-sine",
+    "pop": "springs.snappy",
+    "enter_s": "durations.hero",
+    "exit_s": "durations.ui",
+    "ui_s": "durations.ui",
+    "stagger": "stagger.normal"
+  }
+}

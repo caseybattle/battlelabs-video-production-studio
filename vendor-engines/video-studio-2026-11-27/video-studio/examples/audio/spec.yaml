@@ -1,0 +1,46 @@
+# Audio tooling test: 8 s, 9:16, music bed + sfx cues + a short VO with burned-in captions. Placeholder words only.
+# Media: node examples/audio/make-media.mjs (bed, edge-tts VO, word timestamps). Not an ad.
+goal: "Audio tooling test: prove music, sfx cues, VO and captions build, mix and pass QA"
+idea: "Four placeholder beats, each landing on a sound"
+conceit: "one accent circle carries the eye from beat to beat"
+output: { ratio: "9:16", fps: 30, length_s: 8, platform: shorts }
+look: { preset: word-pop-candy }
+intensity: [3, 6, 5, 8]
+hook: { proposition_by_s: 2.0, text: "Sample Title" }
+brand: { first_by_s: 5.0, forms: [sonic-pop, end-card], max_screen_pct: 25 }
+audio:
+  music: { asset: bed-pad-test, bpm: 120 }
+  vo: { asset: vo-test-01, words: vo-test-01-words, at_s: 0.8, script: "This is a placeholder line. Every sound lands on its mark." }
+  loudness: { lufs: -14, true_peak: -1 }
+shots:
+  - id: s01
+    t: [0.0, 2.0]
+    beat: "title lands on a deep hit"
+    camera: dolly-in-slow
+    content: { block: title-card, vars: { title: "Sample Title", kicker: "audio test" } }
+    sound: [whoosh-soft@0.3, hit-deep@0.5]
+    exit: hard-cut
+  - id: s02
+    t: [2.0, 4.0]
+    beat: "letters burst, the pop marks the word"
+    camera: parallax-3layer
+    content: { block: letter-burst, vars: { word: "BETA", position: upper } }
+    sound: [whoosh-fast@0.0, pop-soft@0.6, wordpop-pop@1.2]
+    brand: [sonic-pop]
+    exit: hard-cut
+  - id: s03
+    t: [4.0, 6.0]
+    beat: "second title, a riser leads into the end"
+    camera: dolly-in-slow
+    content: { block: title-card, vars: { title: "Second Beat", kicker: "placeholder" } }
+    sound: [riser-short@1.9]
+    exit: hard-cut
+  - id: s04
+    t: [6.0, 8.0]
+    beat: "end card"
+    camera: dolly-in-slow
+    content: { block: end-card, vars: { headline: "End Card Here", cta: "Button", sub: "placeholder sub line" } }
+    sound: [hit-cut@0.0, chime-success@0.5]
+    brand: [end-card]
+banned: [linear-ease, star-wipe, all-elements-at-once]
+qa: [hf-check, snapshots, readcheck, cue-sync, asr, captions, loudness, black-silence, pop-hunt, loop-match, presence, hook-check, brand-timing, text-cover, safe-zone, policy-gate, benchmark, vision]

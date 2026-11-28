@@ -1,0 +1,15 @@
+# Safe-zone check: both lower thirds on 9:16 Shorts, longest allowed names, over the bright plate.
+goal: "Lower-third safe-zone check on 9:16 shorts"
+output: { ratio: "9:16", fps: 30, length_s: 6, platform: shorts }
+look: { preset: word-pop-candy }
+shots:
+  - id: s01
+    t: [0, 3]
+    camera: drift-hold
+    content: { plate: smoke-gradient-01, block: lower-third-bar, vars: { name: "Alexandra Montgomery-Whitfield", role: "Senior puzzle and level designer, studio" } }
+    exit: hard-cut
+  - id: s02
+    t: [3, 6]
+    camera: drift-hold
+    content: { plate: smoke-gradient-01, block: lower-third-kicker, vars: { kicker: "Interview", name: "Alexandra Montgomery-Whitfield", role: "Senior puzzle and level designer at the studio" } }
+qa: [safe-zone]

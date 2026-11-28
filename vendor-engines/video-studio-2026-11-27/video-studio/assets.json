@@ -1,0 +1,24 @@
+{
+ "assets": [
+  {
+   "id": "smoke-gradient-01",
+   "path": "assets/smoke-gradient-01.png",
+   "kind": "image",
+   "duration": null,
+   "fps": null,
+   "source": "ffmpeg lavfi gradients, generated locally",
+   "prompt": "none (procedural)",
+   "licence": "own work"
+  },
+  {
+   "id": "vo-test-01-words",
+   "path": "examples/audio/media/vo-test-01.words.json",
+   "kind": "data",
+   "duration": null,
+   "fps": null,
+   "source": "qa/audio.py words (faster-whisper base.en) on vo-test-01",
+   "prompt": null,
+   "licence": "own work"
+  }
+ ]
+}

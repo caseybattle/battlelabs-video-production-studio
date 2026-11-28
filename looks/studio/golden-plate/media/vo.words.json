@@ -1,0 +1,81 @@
+{
+ "text": "This whole film is a text file. I change one line and the light moves.",
+ "model": "whisper word timestamps of the original 6 s VO take",
+ "words": [
+  {
+   "w": "This",
+   "start": 0,
+   "end": 0.28
+  },
+  {
+   "w": "whole",
+   "start": 0.28,
+   "end": 0.52
+  },
+  {
+   "w": "film",
+   "start": 0.52,
+   "end": 0.88
+  },
+  {
+   "w": "is",
+   "start": 0.88,
+   "end": 1.24
+  },
+  {
+   "w": "a",
+   "start": 1.24,
+   "end": 1.34
+  },
+  {
+   "w": "text",
+   "start": 1.34,
+   "end": 1.58
+  },
+  {
+   "w": "file.",
+   "start": 1.58,
+   "end": 1.98
+  },
+  {
+   "w": "I",
+   "start": 2.66,
+   "end": 2.68
+  },
+  {
+   "w": "change",
+   "start": 2.68,
+   "end": 2.88
+  },
+  {
+   "w": "one",
+   "start": 2.88,
+   "end": 3.14
+  },
+  {
+   "w": "line",
+   "start": 3.14,
+   "end": 3.42
+  },
+  {
+   "w": "and",
+   "start": 3.42,
+   "end": 4
+  },
+  {
+   "w": "the",
+   "start": 4,
+   "end": 4.1
+  },
+  {
+   "w": "light",
+   "start": 4.1,
+   "end": 4.26
+  },
+  {
+   "w": "moves.",
+   "start": 4.26,
+   "end": 4.58
+  }
+ ]
+}

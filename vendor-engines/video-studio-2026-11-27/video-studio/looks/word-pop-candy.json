@@ -1,0 +1,26 @@
+{
+  "id": "word-pop-candy",
+  "description": "Bright, high-key candy look for Word Pop: chunky tiles, saturated pinks and violets, one sunny accent.",
+  "palette": { "bg": "#FFE1F0", "surface": "#FFFFFF", "ink": "#2A1760", "mid": "#FF5FA8", "accent": "#FFC93C" },
+  "backdrop": { "from": "#FFD3EA", "to": "#C9B6FF", "blobs": ["#FF8CC6", "#9F7BFF", "#FFE08A"] },
+  "fonts": {
+    "display": { "family": "Archivo Black", "weight": 400, "licence": "SIL OFL 1.1", "source": "HyperFrames bundled font, resolves by name" },
+    "body": { "family": "Nunito", "weight": 700, "licence": "SIL OFL 1.1", "source": "HyperFrames bundled font, resolves by name" }
+  },
+  "type_scale": { "unit": "px at 1080 short side", "display": 150, "h1": 104, "h2": 72, "body": 52, "caption": 38 },
+  "lighting": "high-key 2:1",
+  "lut": "wp-candy-01",
+  "grain_pct": 2,
+  "vignette_pct": 10,
+  "texture": { "type": "halation", "strength_pct": 18 },
+  "motion": {
+    "enter": "curves.ease-out-expo",
+    "exit": "curves.ease-in-expo",
+    "camera": "curves.ease-in-out-sine",
+    "pop": "springs.bouncy",
+    "enter_s": "durations.hero",
+    "exit_s": "durations.ui-long",
+    "ui_s": "durations.ui",
+    "stagger": "stagger.normal"
+  }
+}

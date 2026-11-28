@@ -1,0 +1,9 @@
+{
+  "note": "The one place machine settings live for the vendored video-studio engine. Paths are relative to this file unless absolute. blender: path to blender.exe, or empty to use BLENDER_EXE or blender on the PATH. node: a Node 22.12+ executable, or empty for node on the PATH.",
+  "engine": "../vendor-engines/video-studio-2026-11-27/video-studio",
+  "assets": [],
+  "fontsDir": "fonts",
+  "blender": "",
+  "sound": "auto",
+  "workers": ""
+}

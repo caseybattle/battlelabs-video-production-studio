@@ -1,0 +1,15 @@
+# Overlays: screen-blended bokeh over a plate and a block; then a light leak above the text as well.
+goal: "Layers test: screen overlays over plate and block"
+output: { ratio: "9:16", fps: 30, length_s: 6, platform: generic }
+look: { preset: word-pop-candy }
+shots:
+  - id: s01
+    t: [0, 3]
+    camera: dolly-in-slow
+    content: { plate: bl-tex-dark-marble, block: title-card, vars: { title: "Bokeh Below", kicker: "screen overlay" } }
+    overlays: [{ asset: bl-ov-bokeh, opacity: 0.9 }]
+  - id: s02
+    t: [3, 6]
+    camera: drift-hold
+    content: { plate: bl-tex-dark-marble, block: title-card, vars: { title: "Leak Above", kicker: "above text" } }
+    overlays: [{ asset: bl-ov-light-leak, above_text: true }]

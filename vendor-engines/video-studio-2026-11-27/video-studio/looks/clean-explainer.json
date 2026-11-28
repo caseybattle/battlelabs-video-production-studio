@@ -1,0 +1,26 @@
+{
+  "id": "clean-explainer",
+  "description": "Clean explainer: off-white paper ground, near-black ink, one blue accent, almost no grain.",
+  "palette": { "bg": "#F4F6F9", "surface": "#FFFFFF", "ink": "#111827", "mid": "#64748B", "accent": "#2563EB" },
+  "backdrop": { "from": "#FFFFFF", "to": "#E6EBF2", "blobs": ["#DCE6F8", "#2563EB", "#CBD5E1"] },
+  "fonts": {
+    "display": { "family": "Inter", "weight": 900, "licence": "SIL OFL 1.1", "source": "HyperFrames bundled font (Inter 400/700/900 bundled), resolves by name" },
+    "body": { "family": "Inter", "weight": 400, "licence": "SIL OFL 1.1", "source": "HyperFrames bundled font, resolves by name" }
+  },
+  "type_scale": { "unit": "px at 1080 short side", "display": 132, "h1": 96, "h2": 64, "body": 44, "caption": 32 },
+  "lighting": "high-key 2:1",
+  "lut": "clean-neutral-01",
+  "grain_pct": 1,
+  "vignette_pct": 4,
+  "texture": { "type": "paper", "strength_pct": 4 },
+  "motion": {
+    "enter": "curves.ease-out-quart",
+    "exit": "curves.ease-in-quart",
+    "camera": "curves.ease-in-out-sine",
+    "pop": "springs.snappy",
+    "enter_s": "durations.hero",
+    "exit_s": "durations.ui",
+    "ui_s": "durations.ui",
+    "stagger": "stagger.tight"
+  }
+}

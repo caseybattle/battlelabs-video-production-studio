@@ -1,0 +1,26 @@
+{
+  "id": "heat-synthwave",
+  "description": "Gaming channel look: synthwave night (violet-black ground, neon magenta grid, cyan rims), warm ink, a hot red-orange accent for stamps and warnings, neon halation, light grain.",
+  "palette": { "bg": "#0B0618", "surface": "#170E2B", "ink": "#FFF3EA", "mid": "#A99CCB", "accent": "#FF4B3E" },
+  "backdrop": { "from": "#1A0B33", "to": "#05030C", "blobs": ["#3A0F4F", "#FF2E88", "#0E2A4A"] },
+  "fonts": {
+    "display": { "family": "Archivo Black", "weight": 400, "licence": "SIL OFL 1.1", "source": "HyperFrames bundled font, resolves by name" },
+    "body": { "family": "Montserrat", "weight": 700, "licence": "SIL OFL 1.1", "source": "HyperFrames bundled font, resolves by name" }
+  },
+  "type_scale": { "unit": "px at 1080 short side", "display": 150, "h1": 92, "h2": 62, "body": 42, "caption": 34 },
+  "lighting": "neon rims, warm key 4:1",
+  "lut": "heat-synth-01",
+  "grain_pct": 4,
+  "vignette_pct": 32,
+  "texture": { "type": "halation", "strength_pct": 34 },
+  "motion": {
+    "enter": "curves.ease-out-quart",
+    "exit": "curves.ease-in-quart",
+    "camera": "curves.ease-in-out-cubic",
+    "pop": "springs.snappy",
+    "enter_s": "durations.hero",
+    "exit_s": "durations.ui",
+    "ui_s": "durations.ui",
+    "stagger": "stagger.tight"
+  }
+}

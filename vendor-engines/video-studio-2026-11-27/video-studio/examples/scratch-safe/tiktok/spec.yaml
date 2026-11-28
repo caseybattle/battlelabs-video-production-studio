@@ -1,0 +1,40 @@
+# Library check: titles, lower thirds and kinetic type, every one over the bright plate (legibility test), 9:16.
+goal: "Library check: title and type blocks over a plate in every look"
+output: { ratio: "9:16", fps: 30, length_s: 21, platform: tiktok }
+look: { preset: word-pop-candy }
+shots:
+  - id: s01
+    t: [0, 3]
+    camera: push-in-emotional
+    content: { plate: smoke-gradient-01, block: chapter-card, vars: { number: "02", title: "The Long Way Round" } }
+    exit: light-leak
+  - id: s02
+    t: [3, 6]
+    camera: drift-hold
+    content: { plate: smoke-gradient-01, block: lower-third-bar, vars: { name: "Jordan Ellis", role: "Puzzle designer" } }
+    exit: occluder-wipe
+  - id: s03
+    t: [6, 9]
+    camera: crane-reveal
+    content: { plate: smoke-gradient-01, block: lower-third-kicker, vars: { kicker: "Interview", name: "Sam Okafor", role: "Sound and music" } }
+    exit: match-cut-motion
+  - id: s04
+    t: [9, 12]
+    camera: whip-pan
+    content: { plate: smoke-gradient-01 }
+    text: { say: "Every word you find makes the board bigger", style: word-emphasis }
+  - id: s05
+    t: [12, 15]
+    camera: rack-focus
+    content: { plate: smoke-gradient-01 }
+    text: { say: "Small steps | add up to | big wins", style: stacked-lines }
+  - id: s06
+    t: [15, 18]
+    camera: dolly-in-slow
+    content: { plate: smoke-gradient-01, block: text-slam, vars: { say: "Pop it now" } }
+    exit: hard-cut
+  - id: s07
+    t: [18, 21]
+    camera: parallax-3layer
+    content: { plate: smoke-gradient-01, block: callout-highlight, vars: { say: "Find the hidden word before the timer runs out", highlight: "hidden word" } }
+banned: [linear-ease, star-wipe, all-elements-at-once]

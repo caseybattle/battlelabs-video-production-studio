@@ -1,0 +1,39 @@
+# Moves reel: every camera move and every transition once, ~1.8 s per shot, over the plate with a short label so motion reads.
+goal: "Library check: each camera move and transition once"
+output: { ratio: "9:16", fps: 30, length_s: 12.8, platform: generic }
+look: { preset: word-pop-candy }
+shots:
+  - id: s01
+    t: [0, 1.8]
+    camera: push-in-emotional
+    content: { plate: smoke-gradient-01, block: title-card, vars: { title: "Push In", kicker: "one" } }
+    exit: match-cut-motion
+  - id: s02
+    t: [1.8, 3.6]
+    camera: whip-pan
+    content: { plate: smoke-gradient-01, block: title-card, vars: { title: "Whip Pan", kicker: "two" } }
+    exit: occluder-wipe
+  - id: s03
+    t: [3.6, 5.4]
+    camera: crane-reveal
+    content: { plate: smoke-gradient-01, block: title-card, vars: { title: "Crane", kicker: "three" } }
+    exit: light-leak
+  - id: s04
+    t: [5.4, 7.4]
+    camera: rack-focus
+    content: { plate: smoke-gradient-01, block: title-card, vars: { title: "Rack Focus", kicker: "four" } }
+    exit: match-cut-shape
+  - id: s05
+    t: [7.4, 9.2]
+    camera: drift-hold
+    content: { plate: smoke-gradient-01, block: title-card, vars: { title: "Drift Hold", kicker: "five" } }
+    exit: hard-cut
+  - id: s06
+    t: [9.2, 11.0]
+    camera: dolly-in-slow
+    content: { plate: smoke-gradient-01, block: title-card, vars: { title: "Dolly", kicker: "six" } }
+  - id: s07
+    t: [11.0, 12.8]
+    camera: parallax-3layer
+    content: { plate: smoke-gradient-01, block: title-card, vars: { title: "Parallax", kicker: "seven" } }
+banned: [linear-ease, star-wipe, all-elements-at-once]

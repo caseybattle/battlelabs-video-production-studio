@@ -1,0 +1,26 @@
+{
+  "id": "noir-gold",
+  "description": "Cinematic low-key noir: near-black ground, warm paper ink, a single gold accent, heavy grain and vignette.",
+  "palette": { "bg": "#0B0A0C", "surface": "#1C1915", "ink": "#EFE6D2", "mid": "#6E6455", "accent": "#C9A24A" },
+  "backdrop": { "from": "#16130F", "to": "#050506", "blobs": ["#3A2F1C", "#C9A24A", "#2A2622"] },
+  "fonts": {
+    "display": { "family": "Playfair Display", "weight": 700, "licence": "SIL OFL 1.1", "source": "HyperFrames bundled font, resolves by name" },
+    "body": { "family": "Inter", "weight": 400, "licence": "SIL OFL 1.1", "source": "HyperFrames bundled font, resolves by name" }
+  },
+  "type_scale": { "unit": "px at 1080 short side", "display": 140, "h1": 96, "h2": 64, "body": 46, "caption": 34 },
+  "lighting": "cinematic 6:1",
+  "lut": "noir-gold-01",
+  "grain_pct": 9,
+  "vignette_pct": 45,
+  "texture": { "type": "halation", "strength_pct": 30 },
+  "motion": {
+    "enter": "curves.ease-out-quart",
+    "exit": "curves.ease-in-quart",
+    "camera": "curves.ease-in-out-cubic",
+    "pop": "springs.snappy",
+    "enter_s": "durations.hero-long",
+    "exit_s": "durations.ui-long",
+    "ui_s": "durations.ui-long",
+    "stagger": "stagger.loose"
+  }
+}

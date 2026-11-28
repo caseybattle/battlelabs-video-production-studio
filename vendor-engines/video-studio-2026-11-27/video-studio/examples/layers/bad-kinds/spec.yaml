@@ -1,0 +1,9 @@
+# Must be REJECTED: schema-valid ids of the wrong kind. Expected: depth on a video plate, depth that is a video, an audio hero, an audio overlay.
+goal: "Rejection test for picture layer kinds"
+output: { ratio: "9:16", fps: 30, length_s: 2 }
+look: { preset: word-pop-candy }
+shots:
+  - id: s01
+    t: [0, 2]
+    content: { plate: bl-plate-sweep, depth: bl-plate-shafts, hero: bed-pad-test }
+    overlays: [{ asset: bed-pad-test }]

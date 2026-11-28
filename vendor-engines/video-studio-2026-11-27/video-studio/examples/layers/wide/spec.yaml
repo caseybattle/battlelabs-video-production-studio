@@ -1,0 +1,10 @@
+# 16:9: hero text clip over a 16:9 plate, bokeh overlay, dolly camera, a lower block.
+goal: "Layers test: 16:9 hero, plate and overlay"
+output: { ratio: "16:9", fps: 30, length_s: 3, platform: youtube }
+look: { preset: word-pop-candy }
+shots:
+  - id: s01
+    t: [0, 3]
+    camera: dolly-in-slow
+    content: { plate: bl-plate-sweep-169, hero: bl-hero-text-169 }
+    overlays: [{ asset: bl-ov-steam, opacity: 0.7 }]

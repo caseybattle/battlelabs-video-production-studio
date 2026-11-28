@@ -19,7 +19,7 @@ Watch the labelled reel of every style: [`_style-kit-reel_phone.mp4`](docs/style
 
 | Tool | Tested with | For |
 | --- | --- | --- |
-| [Node.js](https://nodejs.org) | 24 (20 or newer should work) | the app, HyperFrames, builds |
+| [Node.js](https://nodejs.org) | 24 (22.12 or newer for the looks engine; 20 or newer for the rest) | the app, HyperFrames, builds |
 | [Python](https://python.org) | 3.14 (3.11 or newer should work) | clip capture, Blender runner |
 | [ffmpeg](https://ffmpeg.org) | 4.3, on PATH | encoding every video |
 | [Blender](https://blender.org) | 5.3 (optional; 4.2 or newer should work) | the photoreal rebuilds |
@@ -95,8 +95,21 @@ sound search and mixing); every flag is listed at the top of [`desktop/main.js`]
 described in [`desktop/sound/README.md`](desktop/sound/README.md), the field guide is `docs/field-guide.html`, and
 the 37 written style prompts for Claude are in [`docs/style-library/LIBRARY.md`](docs/style-library/LIBRARY.md).
 
-Not in this first release: the `--studio` looks pipeline and the engine sound kit. The app reports them as
-unavailable; everything else works without them.
+## 5. Looks: a video from one spec file
+
+The video-studio engine (HyperFrames + GSAP) turns a short `spec.yaml` (look, blocks, camera moves, asset ids) into
+graded stills, a preview and a final MP4. Six looks, 42 blocks and 16 camera moves ship with it.
+
+```
+npm install --prefix vendor-engines/video-studio-2026-11-27/video-studio
+node looks/studio.mjs --list
+node looks/studio.mjs looks/studio/golden-plate/spec.yaml --stage stills
+npx electron . --studio looks/studio/golden-plate/spec.yaml --stage stills
+```
+
+It needs Node 22.12 or newer. The engine's sound kit (code-made sounds and CC0 field recordings) ships in
+`vendor-engines/.../sfx/` and the app's `--sound-kit` lists it; the mixer that places cues in a render (real-sfx
+`mix.py`) is a separate tool, so without it exports are silent. Details in [`looks/README.md`](looks/README.md).
 
 ## What is where
 
@@ -108,6 +121,8 @@ unavailable; everything else works without them.
 | `docs/style-atlas-ours/blender/` | Blender rebuilds (`<style>.py`) and shared helpers |
 | `docs/style-library/` | 37 written style prompts with proofs |
 | `src/`, `desktop/`, `build.mjs` | Motion Foundry app source |
+| `looks/` | `studio.mjs` (entry to the engine), settings, the golden-plate worked example |
+| `vendor-engines/video-studio-2026-11-27/video-studio/` | the video-studio engine: looks, blocks, moves, LUTs, sound kit, Blender recipes, QA |
 
 ## Credit and licence
 
@@ -116,7 +131,7 @@ styles or reels.
 
 - Code: MIT ([`LICENSE`](LICENSE)). Keep the copyright notice.
 - Clips, reels, stills and style documents: CC BY 4.0 ([`LICENSE-MEDIA.md`](LICENSE-MEDIA.md)). Credit Battle Labs.
-- three.js and the npm packages keep their own licences.
+- three.js, the npm packages and the CC0 sounds in the engine's sound kit keep their own licences.
 
 The styles were inspired by looks seen in public 3D style showcases; every scene, word, line of code and prompt in
 this repository was written by Battle Labs. No third-party prompt text, artwork or brand is included.

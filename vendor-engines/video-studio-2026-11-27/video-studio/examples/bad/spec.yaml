@@ -1,0 +1,13 @@
+# Must be REJECTED by build.mjs (a check for the validator). Expected: unknown move, path as plate, path in text, unknown asset, script in vars, unknown var.
+goal: "Rejection test"
+output: { ratio: "9:16", fps: 30, length_s: 4 }
+look: { preset: word-pop-candy }
+shots:
+  - id: s01
+    t: [0, 2]
+    camera: zoom-crazy
+    content: { plate: "assets/foo.png" }
+    text: { say: "see C:/Users/x/clip.mp4", style: kinetic-rise }
+  - id: s02
+    t: [2, 4]
+    content: { plate: no-such-asset, block: letter-burst, vars: { word: "<script>alert(1)</script>", colour: "red" } }

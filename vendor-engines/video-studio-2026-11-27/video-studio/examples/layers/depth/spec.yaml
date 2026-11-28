@@ -1,0 +1,13 @@
+# Plate plus depth: Blender stills split into far / mid / near layers at build time, driven by parallax-3layer.
+goal: "Layers test: still plates with depth under parallax-3layer"
+output: { ratio: "9:16", fps: 30, length_s: 8, platform: generic }
+look: { preset: clean-explainer }
+shots:
+  - id: s01
+    t: [0, 4]
+    camera: parallax-3layer
+    content: { plate: bl-still-depthfield, depth: bl-still-depthfield-depth }
+  - id: s02
+    t: [4, 8]
+    camera: parallax-3layer
+    content: { plate: bl-still-shafts, depth: bl-still-shafts-depth }

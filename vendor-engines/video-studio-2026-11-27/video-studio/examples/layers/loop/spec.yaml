@@ -1,0 +1,10 @@
+# Looping: 3 s clips in a 6 s shot. The plate is a closed Blender loop (plain loop); the dust overlay and the hero
+# are not (their last frame differs from the first), so the build ping-pongs them.
+goal: "Layers test: 3 s clips looped in a 6 s shot"
+output: { ratio: "9:16", fps: 30, length_s: 6, platform: generic }
+look: { preset: word-pop-candy }
+shots:
+  - id: s01
+    t: [0, 6]
+    content: { plate: bl-plate-depthfield, hero: bl-hero-text }
+    overlays: [{ asset: bl-ov-dust }]

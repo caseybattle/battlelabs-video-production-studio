@@ -1,0 +1,38 @@
+# Golden-01 combination proof: HyperFrames design (video-studio blocks, cream-reel look, word-box captions)
+# over a Blender Cycles plate, from this one file.
+#   node looks/studio.mjs looks/studio/golden-plate/spec.yaml --stage stills
+# Plates: media/plate_reel_0030.png (before the light moves) and plate_reel_0150.png (after), registered in
+# assets.json beside this spec. Captions come from the VO's word timestamps (media/vo.words.json). The VO audio itself
+# is not shipped: put your own reading of the script at media/vo.wav for a mixed preview/final, or add --no-sound.
+goal: "Prove one spec can put video-studio type, blocks and captions over a Blender plate"
+idea: "The film is a text file: change one line and the light moves"
+conceit: "The same desk before and after one line of the file changes"
+output: { ratio: "9:16", fps: 30, length_s: 6.0, platform: reels }
+look: { preset: cream-reel }
+intensity: [5, 7]
+hook: { proposition_by_s: 2.0, text: "this whole film is a text file" }
+audio:
+  vo: { asset: g01-vo, words: g01-vo-words, at_s: 0, script: "This whole film is a text file. I change one line, and the light moves.", keywords: [text, line, moves] }
+  loudness: { lufs: -14, true_peak: -1 }
+shots:
+  - id: s00
+    t: [0.0, 3.4]
+    beat: "the desk in morning sun, the claim lands on the wall above the laptop"
+    camera: drift-hold
+    content:
+      plate: g01-plate-before
+      block: headline-build
+      vars: { say: "this whole film|is a *text file*", kicker: "one wall", position: upper, size: h1, pace: 0.16 }
+    exit: hard-cut
+  - id: s01
+    t: [3.4, 6.0]
+    beat: "one line changed: the window light has swung across the wall"
+    camera: dolly-in-slow
+    content:
+      plate: g01-plate-after
+      block: headline-build
+      vars: { say: "change one line.|the light *moves*", position: upper, size: h1, pace: 0.14 }
+    extras:
+      - { block: chip-row, vars: { chips: "key | *7, 4, 8*", position: top-left, at: 0.3 } }
+banned: [linear-ease, star-wipe, all-elements-at-once]
+qa: [readcheck, overflow, safe-zone]

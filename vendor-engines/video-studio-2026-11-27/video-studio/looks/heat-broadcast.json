@@ -1,0 +1,28 @@
+{
+  "id": "heat-broadcast",
+  "description": "Gaming broadcast package (2026-11-24, replaces heat-synthwave for long-form): flat near-black ground, off-white ink, one heat-orange brand accent, red for losses and green for what you keep. No glow, no gradient, no grid. Condensed sports-broadcast display face, plain grotesque body, hard cuts and short wipes.",
+  "palette": { "bg": "#111113", "surface": "#1C1C20", "ink": "#F3EFE6", "mid": "#8E8A83", "accent": "#FF5A1F" },
+  "semantic": { "ok": "#2DBE6C", "loss": "#D8202E", "warn": "#FF5A1F", "info": "#F3EFE6" },
+  "backdrop": { "from": "#111113", "to": "#111113", "blobs": ["#111113", "#111113", "#111113"], "blob_opacity": 0 },
+  "fonts": {
+    "display": { "family": "Barlow Condensed", "weight": 800, "google": "Barlow+Condensed:wght@600;800", "fallback": "'Inter',sans-serif", "licence": "SIL OFL 1.1", "source": "Google Fonts (OFL), not bundled: build.mjs adds a Google Fonts link per composition and the HyperFrames compiler embeds the face at render time" },
+    "body": { "family": "Inter", "weight": 700, "licence": "SIL OFL 1.1", "source": "HyperFrames bundled font (Inter 400/700/900), resolves by name" },
+    "mono": { "family": "JetBrains Mono", "weight": 400, "licence": "SIL OFL 1.1", "source": "HyperFrames bundled font (400/700), resolves by name" }
+  },
+  "type_scale": { "unit": "px at 1080 short side", "display": 150, "h1": 96, "h2": 60, "body": 40, "caption": 30 },
+  "lighting": "flat studio, no glow",
+  "lut": "clean-neutral-01",
+  "grain_pct": 1,
+  "vignette_pct": 0,
+  "texture": { "type": "none" },
+  "motion": {
+    "enter": "curves.ease-out-quart",
+    "exit": "curves.ease-in-quart",
+    "camera": "curves.ease-in-out-sine",
+    "pop": "springs.snappy",
+    "enter_s": "durations.ui-long",
+    "exit_s": "durations.ui",
+    "ui_s": "durations.ui",
+    "stagger": "stagger.normal"
+  }
+}

@@ -1,0 +1,29 @@
+# Library check: numbered list, tile grid, CTA, logo sting, and the fixed kinetic-rise over the plate, 9:16.
+# The logo slot uses the only ledger image (a gradient) as a stand-in until a real logo asset is registered.
+goal: "Library check: closing blocks in every look"
+output: { ratio: "9:16", fps: 30, length_s: 17, platform: generic }
+look: { preset: word-pop-candy }
+shots:
+  - id: s01
+    t: [0, 4]
+    camera: drift-hold
+    content: { block: tile-grid, vars: { rows: "FIND | THE | WORD", lit_row: 3 } }
+    text: { say: "Three rows, one answer", style: kinetic-rise }
+  - id: s02
+    t: [4, 7]
+    camera: parallax-3layer
+    content: { plate: smoke-gradient-01, block: bullet-list, vars: { items: "Pick a pack | Pop the words | Beat the board", marker: number } }
+  - id: s03
+    t: [7, 10]
+    camera: push-in-emotional
+    content: { plate: smoke-gradient-01, block: cta-button, vars: { label: "Play free", lead: "Ready for level one" } }
+    exit: match-cut-motion
+  - id: s04
+    t: [10, 14]
+    camera: crane-reveal
+    content: { plate: smoke-gradient-01, block: logo-sting, vars: { logo: smoke-gradient-01, name: "Studio", tagline: "placeholder tagline" } }
+  - id: s05
+    t: [14, 17]
+    camera: rack-focus
+    content: { plate: smoke-gradient-01, block: word-emphasis, vars: { say: "One more word and you win", emphasis: "win", position: lower } }
+banned: [linear-ease, star-wipe, all-elements-at-once]

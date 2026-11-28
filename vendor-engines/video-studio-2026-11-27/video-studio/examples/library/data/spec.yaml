@@ -1,0 +1,33 @@
+# Library check: quote, stat, charts, list, before/after, 9:16. Numbers are placeholders for layout only, not claims.
+goal: "Library check: data and card blocks in every look"
+output: { ratio: "9:16", fps: 30, length_s: 21, platform: generic }
+look: { preset: word-pop-candy }
+shots:
+  - id: s01
+    t: [0, 3.5]
+    camera: drift-hold
+    content: { plate: smoke-gradient-01, block: quote-card, vars: { quote: "I opened it for one level and looked up an hour later.", author: "Placeholder Name", role: "Sample attribution" } }
+    exit: match-cut-shape
+  - id: s02
+    t: [3.5, 7]
+    camera: push-in-emotional
+    content: { plate: smoke-gradient-01, block: stat-count, vars: { value: 1250, label: "placeholder count for layout", suffix: "+" } }
+  - id: s03
+    t: [7, 10.5]
+    camera: drift-hold
+    content: { block: bar-chart, vars: { title: "Sample bars", labels: "Alpha | Bravo | Charlie | Delta", values: "12, 30, 18, 24", suffix: "%" } }
+    exit: occluder-wipe
+  - id: s04
+    t: [10.5, 14.5]
+    camera: drift-hold
+    content: { plate: smoke-gradient-01, block: line-chart, vars: { title: "Sample line", labels: "Mon | Tue | Wed | Thu | Fri | Sat", values: "4, 9, 7, 12, 10, 15", suffix: "k" } }
+  - id: s05
+    t: [14.5, 17.5]
+    camera: dolly-in-slow
+    content: { plate: smoke-gradient-01, block: bullet-list, vars: { title: "What changes", items: "Daily puzzles | Hints that teach | No timers unless you want them", marker: check } }
+    exit: light-leak
+  - id: s06
+    t: [17.5, 21]
+    camera: drift-hold
+    content: { plate: smoke-gradient-01, block: before-after, vars: { before: "Guessing letters at random", after: "Spotting patterns in seconds" } }
+banned: [linear-ease, star-wipe, all-elements-at-once, invented-stats]

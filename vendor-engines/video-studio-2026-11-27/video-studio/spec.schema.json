@@ -1,0 +1,525 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "video-studio/spec.schema.json",
+  "title": "Studio video spec (blueprint section 3)",
+  "description": "A spec names presets and asset ids only. No code, no file paths. build.mjs adds enums of the installed looks, LUTs, moves and blocks at run time, so an unknown preset fails validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "goal",
+    "output",
+    "look",
+    "shots"
+  ],
+  "properties": {
+    "goal": {
+      "$ref": "#/definitions/text"
+    },
+    "idea": {
+      "$ref": "#/definitions/text"
+    },
+    "conceit": {
+      "$ref": "#/definitions/text"
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ratio",
+        "fps",
+        "length_s"
+      ],
+      "properties": {
+        "ratio": {
+          "enum": [
+            "9:16",
+            "16:9",
+            "1:1",
+            "4:5"
+          ]
+        },
+        "fps": {
+          "enum": [
+            24,
+            25,
+            30,
+            60
+          ]
+        },
+        "length_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1200
+        },
+        "platform": {
+          "enum": [
+            "shorts",
+            "tiktok",
+            "reels",
+            "youtube",
+            "meta-feed",
+            "generic"
+          ]
+        },
+        "loop": {
+          "type": "boolean",
+          "description": "the last frame should cut back into the first (qa loop-match)"
+        }
+      }
+    },
+    "look": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preset"
+      ],
+      "properties": {
+        "preset": {
+          "$ref": "#/definitions/lookId"
+        },
+        "lut": {
+          "$ref": "#/definitions/lutId"
+        }
+      }
+    },
+    "intensity": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10
+      },
+      "minItems": 1
+    },
+    "hook": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposition_by_s"
+      ],
+      "properties": {
+        "proposition_by_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "text": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "brand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first_by_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "forms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          },
+          "uniqueItems": true
+        },
+        "max_screen_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "music": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "asset"
+          ],
+          "properties": {
+            "asset": {
+              "$ref": "#/definitions/assetId"
+            },
+            "bpm": {
+              "type": "number",
+              "minimum": 20,
+              "maximum": 300
+            },
+            "gain_db": {
+              "type": "number",
+              "minimum": -36,
+              "maximum": 6,
+              "description": "music trim in the mix (default -6, under VO and SFX)"
+            }
+          }
+        },
+        "vo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "asset"
+          ],
+          "properties": {
+            "asset": {
+              "$ref": "#/definitions/assetId"
+            },
+            "words": {
+              "$ref": "#/definitions/assetId",
+              "description": "word-timestamp JSON asset; burns in block captions"
+            },
+            "at_s": {
+              "type": "number",
+              "minimum": 0,
+              "description": "where the VO file starts on the film (default 0)"
+            },
+            "script": {
+              "type": "string",
+              "maxLength": 16000,
+              "pattern": "^[^<>{}`\\\\]*$",
+              "not": {
+                "pattern": "([A-Za-z]:/|(^|\\s)\\.{0,2}/[A-Za-z0-9_.-]+/|\\.(png|jpe?g|webp|gif|svg|mp4|mov|webm|wav|mp3|m4a|aac|html?|m?js|css|cube|json|ya?ml)(\\s|$))"
+              },
+              "description": "what the VO says; qa asr checks the final against it. Same rules as text, longer limit (a long-form VO script)"
+            },
+            "keywords": {
+              "type": "array",
+              "maxItems": 60,
+              "items": {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[^<>{}`\\\\]*$"
+              },
+              "description": "caption words that land in the accent box (looks with captions.style word-box); matched case-insensitively without punctuation"
+            },
+            "asr_spellings": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "description": "heard -> script spellings for words the QA ASR reliably mis-hears (e.g. buckmi: buck me); qa asr and captions accept them"
+            }
+          }
+        },
+        "loudness": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lufs": {
+              "type": "number",
+              "maximum": 0
+            },
+            "true_peak": {
+              "type": "number",
+              "maximum": 0
+            }
+          }
+        },
+        "sfx": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "voice_depth": {
+              "enum": [
+                "light",
+                "normal",
+                "deep"
+              ],
+              "description": "mix.py --voice-depth: how hard SFX duck under speech (default normal)"
+            },
+            "trim_db": {
+              "type": "number",
+              "maximum": 12,
+              "minimum": -24,
+              "description": "mix.py --sfx-trim-db: one offset for every SFX cue"
+            }
+          }
+        }
+      }
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/shot"
+      }
+    },
+    "claims": {
+      "type": "array",
+      "description": "every factual claim the film makes (numbers, rankings, results), with where it comes from. qa policy-gate: claim-like text in a shot must name one of these ids",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/definitions/id"
+          },
+          "text": {
+            "$ref": "#/definitions/text"
+          },
+          "source": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      }
+    },
+    "banned": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "qa": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "description": "Lowercase id. No slashes, dots, colons or spaces, so it can never be a path."
+    },
+    "lookId": {
+      "$ref": "#/definitions/id"
+    },
+    "lutId": {
+      "$ref": "#/definitions/id"
+    },
+    "moveId": {
+      "$ref": "#/definitions/id"
+    },
+    "blockId": {
+      "$ref": "#/definitions/id"
+    },
+    "assetId": {
+      "$ref": "#/definitions/id"
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 400,
+      "pattern": "^[^<>{}`\\\\]*$",
+      "not": {
+        "pattern": "([A-Za-z]:/|(^|\\s)\\.{0,2}/[A-Za-z0-9_.-]+/|\\.(png|jpe?g|webp|gif|svg|mp4|mov|webm|wav|mp3|m4a|aac|html?|m?js|css|cube|json|ya?ml)(\\s|$))"
+      },
+      "description": "Free text. Rejects markup and code characters (< > { } ` \\; a lone $ is allowed for prices) and anything that looks like a file path."
+    },
+    "varValue": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/text"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "vars": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/varValue"
+      }
+    },
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "t",
+        "content"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^s[0-9]{2,3}$"
+        },
+        "t": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "beat": {
+          "$ref": "#/definitions/text"
+        },
+        "frame": {
+          "$ref": "#/definitions/text"
+        },
+        "camera": {
+          "$ref": "#/definitions/moveId"
+        },
+        "content": {
+          "type": "object",
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "required": [
+                "block"
+              ]
+            },
+            {
+              "required": [
+                "plate"
+              ]
+            },
+            {
+              "required": [
+                "hero"
+              ]
+            }
+          ],
+          "dependencies": {
+            "depth": [
+              "plate"
+            ]
+          },
+          "properties": {
+            "block": {
+              "$ref": "#/definitions/blockId"
+            },
+            "vars": {
+              "$ref": "#/definitions/vars"
+            },
+            "plate": {
+              "$ref": "#/definitions/assetId"
+            },
+            "depth": {
+              "$ref": "#/definitions/assetId",
+              "description": "depth image (near = white) for a still plate; the build splits the plate into far / mid / near layers for camera parallax"
+            },
+            "hero": {
+              "$ref": "#/definitions/assetId",
+              "description": "alpha clip or image above the plate and below blocks, contained, at depth 0.6"
+            },
+            "hold_s": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 6,
+              "description": "opt-in (v4): a fixed content block (e.g. film-line fixed: true) holds this many seconds past the cut, on its own track above the next shot; its fade-out moves to the new end"
+            }
+          }
+        },
+        "extras": {
+          "type": "array",
+          "maxItems": 4,
+          "description": "extra blocks laid out in the same safe box as the content block (a mascot, chips, a note): same var rules, painted after content and text",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "block"
+            ],
+            "properties": {
+              "block": {
+                "$ref": "#/definitions/blockId"
+              },
+              "vars": {
+                "$ref": "#/definitions/vars"
+              }
+            }
+          }
+        },
+        "overlays": {
+          "type": "array",
+          "maxItems": 4,
+          "description": "clips or images over plate and hero, below blocks (above_text: also above blocks; never above captions)",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "asset"
+            ],
+            "properties": {
+              "asset": {
+                "$ref": "#/definitions/assetId"
+              },
+              "blend": {
+                "enum": [
+                  "screen",
+                  "normal"
+                ],
+                "description": "screen (default) for light on black; normal for alpha clips"
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "above_text": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "text": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "say",
+            "style"
+          ],
+          "properties": {
+            "say": {
+              "$ref": "#/definitions/text"
+            },
+            "style": {
+              "$ref": "#/definitions/blockId"
+            },
+            "vars": {
+              "type": "object",
+              "description": "optional extra vars for the text block (say comes from say); checked against the block like content.vars"
+            }
+          }
+        },
+        "sound": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}@[0-9]+(\\.[0-9]+)?(@-?[0-9]+(\\.[0-9]+)?)?$"
+          },
+          "description": "kit-id@offset[@gain_db]: the sound's measured peak lands offset seconds after shot start; optional gain in dB on top of its role level (e.g. hit-cut@1.5@-6)"
+        },
+        "brand": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          },
+          "uniqueItems": true,
+          "description": "brand forms (from brand.forms) on screen or heard in this shot; qa brand-timing"
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          },
+          "uniqueItems": true,
+          "description": "ids from the top-level claims list that this shot states"
+        },
+        "exit": {
+          "$ref": "#/definitions/moveId"
+        }
+      }
+    }
+  }
+}

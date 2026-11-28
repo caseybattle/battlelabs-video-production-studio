@@ -1,0 +1,15 @@
+{
+  "name": "video-studio",
+  "private": true,
+  "type": "module",
+  "description": "Studio layer on HyperFrames: spec.yaml -> composition -> stills/preview/final",
+  "dependencies": {
+    "ajv": "8.20.0",
+    "hyperframes": "0.9.69",
+    "puppeteer-core": "25.18.1",
+    "yaml": "2.9.1"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

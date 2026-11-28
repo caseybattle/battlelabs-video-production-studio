@@ -1,0 +1,79 @@
+{
+  "_source": "Blueprint section 4. Timings borrowed from Carbon and Material (T3), not measured on ads. Entrances decelerate (out), exits accelerate (in). No linear easing anywhere.",
+  "durations": {
+    "micro": 0.2,
+    "ui": 0.3,
+    "ui-long": 0.4,
+    "hero": 0.8,
+    "hero-long": 1.2
+  },
+  "stagger": {
+    "tight": 0.03,
+    "normal": 0.05,
+    "loose": 0.08
+  },
+  "curves": {
+    "ease-out-expo": {
+      "css": "cubic-bezier(0.16,1,0.3,1)",
+      "gsap": "expo.out",
+      "use": "entrances, hero settles"
+    },
+    "ease-in-expo": {
+      "css": "cubic-bezier(0.7,0,0.84,0)",
+      "gsap": "expo.in",
+      "use": "exits into a cut"
+    },
+    "ease-in-sine": {
+      "css": "cubic-bezier(0.12,0,0.39,0)",
+      "gsap": "sine.in",
+      "use": "zoom-through exits: accelerates with even frame steps, no last-frame jump"
+    },
+    "ease-out-quart": {
+      "css": "cubic-bezier(0.25,1,0.5,1)",
+      "gsap": "power3.out",
+      "use": "UI entrances"
+    },
+    "ease-in-quart": {
+      "css": "cubic-bezier(0.5,0,0.75,0)",
+      "gsap": "power3.in",
+      "use": "UI exits"
+    },
+    "ease-in-out-sine": {
+      "css": "cubic-bezier(0.37,0,0.63,1)",
+      "gsap": "sine.inOut",
+      "use": "camera moves, drifts"
+    },
+    "ease-in-out-cubic": {
+      "css": "cubic-bezier(0.65,0,0.35,1)",
+      "gsap": "power2.inOut",
+      "use": "camera moves with more weight"
+    },
+    "ease-in-power4": {
+      "css": "cubic-bezier(0.8,0,0.9,0.4)",
+      "gsap": "power4.in",
+      "use": "accelerating exit into a match cut"
+    },
+    "ease-out-power4": {
+      "css": "cubic-bezier(0.1,0.6,0.2,1)",
+      "gsap": "power4.out",
+      "use": "decelerating entrance out of a match cut"
+    }
+  },
+  "springs": {
+    "snappy": {
+      "gsap": "back.out(1.4)",
+      "overshoot_pct": 10,
+      "use": "UI pops, buttons"
+    },
+    "bouncy": {
+      "gsap": "back.out(2.2)",
+      "overshoot_pct": 22,
+      "use": "letters, playful pops"
+    },
+    "elastic": {
+      "gsap": "elastic.out(1,0.45)",
+      "overshoot_pct": 30,
+      "use": "one hero pop per film, never body text"
+    }
+  }
+}
