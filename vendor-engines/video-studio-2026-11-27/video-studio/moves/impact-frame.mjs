@@ -1,7 +1,7 @@
 // Transition: impact frame (reel-effects-71 pack 1 #17, adapted for a cut). Radial speed lines and a white-hot flash
 // slam in over the outgoing shot's last frames; the next shot opens inside the same flash, holds the lines for three
-// frames, then they burn off while the camera shakes for three frames. The shake moves xPercent / rotation on the camera
-// wrapper (no camera move touches those), so it stacks on any camera. Lines are seeded, so out and in match.
+// frames, then they burn off while the camera shakes for three frames. The shake moves xPercent / rotation on the shake
+// wrapper around the camera (ctx.shake), so it stacks on any camera move, roll included. Lines are seeded, so out and in match.
 const lines = (W, H) => {
   let s = 1234567; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const cx = 50, cy = 28.125, out = [];
@@ -37,10 +37,10 @@ tl.fromTo("#${ctx.p}-sl",{opacity:0,scale:1.25},{opacity:1,scale:1,duration:${w}
     const { hold_frames: hf, fade_s: f, shake_pct: s, flash } = this.params;
     const hold = hf / ctx.fps, fr = 1 / ctx.fps, e = ctx.tokens.curves['ease-out-expo'].gsap, q = ctx.tokens.curves['ease-out-quart'].gsap;
     const pts = [[0, 0], [s, -0.6], [-s * 0.7, 0.45], [s * 0.35, -0.2]];
-    const shakes = pts.slice(1).map(([x, r], i) => `tl.fromTo("${ctx.cam}",{xPercent:${pts[i][0].toFixed(3)},rotation:${pts[i][1]}},{xPercent:${x.toFixed(3)},rotation:${r},duration:${fr.toFixed(4)},ease:"${q}",immediateRender:false},${(hold + i * fr).toFixed(4)});`).join('\n');
+    const shakes = pts.slice(1).map(([x, r], i) => `tl.fromTo("${ctx.shake || ctx.cam}",{xPercent:${pts[i][0].toFixed(3)},rotation:${pts[i][1]}},{xPercent:${x.toFixed(3)},rotation:${r},duration:${fr.toFixed(4)},ease:"${q}",immediateRender:false},${(hold + i * fr).toFixed(4)});`).join('\n');
     return { ...this.layer(ctx), js: `tl.fromTo("#${ctx.p}-fl",{opacity:${flash}},{opacity:0,duration:${f},ease:"${e}"},${(hold * 0.5).toFixed(4)});
 tl.fromTo("#${ctx.p}-sl",{opacity:1,scale:1},{opacity:0,scale:1.12,duration:${f},ease:"${e}"},${hold.toFixed(4)});
 ${shakes}
-tl.fromTo("${ctx.cam}",{xPercent:${(s * 0.35).toFixed(3)},rotation:-0.2},{xPercent:0,rotation:0,duration:${(fr * 2).toFixed(4)},ease:"${q}",immediateRender:false},${(hold + 3 * fr).toFixed(4)});` };
+tl.fromTo("${ctx.shake || ctx.cam}",{xPercent:${(s * 0.35).toFixed(3)},rotation:-0.2},{xPercent:0,rotation:0,duration:${(fr * 2).toFixed(4)},ease:"${q}",immediateRender:false},${(hold + 3 * fr).toFixed(4)});` };
   },
 };

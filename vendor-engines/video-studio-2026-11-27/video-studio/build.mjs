@@ -210,10 +210,12 @@ export function compile(spec, lib, ledger, projDir) {
   const hosts = [], held = [];
   spec.shots.forEach((shot, i) => {
     const dur = +(shot.t[1] - shot.t[0]).toFixed(4);
-    const id = shot.id, cam = `#${id}-cam`;
+    // shake: a wrapper around the camera for transition jolts (impact-frame), so they stack on the camera move's own
+    // x / rotation instead of fighting it on one element (2026-11-29: lint overlapping_gsap_tweens on s04-cam)
+    const id = shot.id, cam = `#${id}-cam`, shake = `#${id}-shake`;
     const rng = mulberry(hash(id));
     const sb = capCues.some((c) => c.t0 < shot.t[1] && c.t1 > shot.t[0]) ? sbCap : sbFull;
-    const ctx = (p, extra = {}) => ({ p, look, m, tokens: lib.tokens, W, H, u, fps, dur, shot, rng, esc, cam, sb, ...extra });
+    const ctx = (p, extra = {}) => ({ p, look, m, tokens: lib.tokens, W, H, u, fps, dur, shot, rng, esc, cam, shake, sb, ...extra });
     const parts = []; // {html, css, js, outside, safe}
 
     parts.push(backdrop(id, look, W, H, rng));
@@ -288,13 +290,13 @@ export function compile(spec, lib, ledger, projDir) {
     fs.writeFileSync(path.join(projDir, 'compositions', `${id}.html`), `<template>
 ${fontLink}<style>
 #root{position:absolute;inset:0;overflow:hidden;background:${look.palette.bg}}
-#${id}-cam{position:absolute;inset:0}
+#${id}-shake,#${id}-cam{position:absolute;inset:0}
 ${parts.map((x) => x.css || '').join('\n')}
 </style>
 <div id="root" data-composition-id="${id}" data-width="${W}" data-height="${H}">
-<div id="${id}-cam">
+<div id="${id}-shake"><div id="${id}-cam">
 ${inside.map((x) => x.html || '').join('\n')}
-</div>
+</div></div>
 ${outside.map((x) => x.html || '').join('\n')}
 </div>
 <script>
