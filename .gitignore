@@ -13,6 +13,8 @@ __pycache__/
 desktop/app/vendor/
 desktop/app/fonts/
 desktop/app/index.html
+desktop/app/engine.txt
+desktop/app/earth.jpg
 desktop/html/vendor/
 desktop/sound/.kit-cache.json
 
@@ -28,3 +30,6 @@ vendor-engines/**/out/
 looks/**/out/
 **/.work/
 looks/studio/golden-plate/media/vo.wav
+
+# film tool working files
+.film/

@@ -3,11 +3,12 @@
 //   desktop/app/index.html  -> the desktop app page (libraries and fonts vendored locally, full document, works offline)
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 const root = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const rd = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const jsDir = path.join(root, 'src/js');
-const js = fs.readdirSync(jsDir).filter((f) => f.endsWith('.js')).sort().map((f) => `// ---- ${f} ----\n` + fs.readFileSync(path.join(jsDir, f), 'utf8')).join('\n');
+const js = '// ---- desktop/film/cinema.js ----\n' + rd('desktop/film/cinema.js') + '\n' + fs.readdirSync(jsDir).filter((f) => f.endsWith('.js')).sort().map((f) => `// ---- ${f} ----\n` + fs.readFileSync(path.join(jsDir, f), 'utf8')).join('\n');
 const typeface = JSON.stringify(JSON.parse(fs.readFileSync(path.join(root, 'node_modules/three/examples/fonts/helvetiker_bold.typeface.json'), 'utf8')));
 const unrealScript = JSON.stringify(rd('desktop/unreal/mf_unreal_render.py')).replace(/</g, '\\u003c');
 const page = rd('src/index.html').replace('/*STYLE*/', () => rd('src/styles.css')).replace('/*SCRIPT*/', () => js.replace('/*TYPEFACE_JSON*/null', () => typeface.replace(/</g, '\\u003c')).replace("/*UNREAL_SCRIPT*/''", () => unrealScript));
@@ -73,4 +74,9 @@ const desk = page
 if (/cdn\.jsdelivr|fonts\.googleapis/.test(desk)) throw new Error('desktop page still references the network');
 const doc = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>${desk}</body></html>`;
 fs.writeFileSync(path.join(appDir, 'index.html'), doc);
+fs.copyFileSync(path.join(root, 'desktop/film/assets/earth.jpg'), path.join(appDir, 'earth.jpg'));
+// What decides how a frame looks. Saved film shots are kept while this stays the same, so a change to a button does not
+// make every film render again.
+const drawn = ['desktop/film/cinema.js', 'src/js/01-core.js', 'src/js/02-render.js', 'src/js/02b-sets.js', 'src/js/02c-lettering.js', 'src/js/02d-effects.js', 'src/js/03-export.js'].map(rd).join('\n') + fontUrl;
+fs.writeFileSync(path.join(appDir, 'engine.txt'), crypto.createHash('sha1').update(drawn).digest('hex'));
 console.log('built dist/studio.html (%d KB) and desktop/app/index.html', Math.round(page.length / 1024));

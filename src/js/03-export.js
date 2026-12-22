@@ -52,21 +52,27 @@ function layerAssets(l, waits, fontChecks) {
     const p = l.props;
     if (l.type === 'model') { const o = objs.get(l.id); if (o && o.ready) waits.push(o.ready); else if (!p.src) assetError('(no file)', `3D model layer "${l.name}"`); }
     if (l.type === 'image') { const e = getImage(p.src); if (e) waits.push(e.p); else assetError('(no file)', `Image layer "${l.name}"`); }
-    if (l.type === 'video' && isSeq(p.src)) { const e = getImage(seqFrameSrc(p.src, 0)); if (e) waits.push(e.p); }
+    if (l.type === 'video' && isSeq(p.src)) { const e = getImage(seqFrameSrc(p.src, seqIndex(l, l.start || 0))); if (e) waits.push(e.p); }
     else if (l.type === 'video') { const e = getVideo(l); if (e) waits.push(e.p); else assetError('(no file)', `Video layer "${l.name}"`); }
     if (l.type === 'mesh' && p.texture) { const e = getTexture(p.texture); if (e) waits.push(e.p); }
     if (l.type === 'audio' && p.src) waits.push(decodeSrc(p.src).then((b) => { if (!b) assetError(p.src, `Audio "${l.name}"`); }));
     if (l.drive) for (const dr of Object.values(l.drive)) if (dr && dr.source) waits.push(analysisFor(dr.source));
+    if (l.type === 'lettering') { const st = LETTER_STYLES[p.style] || LETTER_STYLES.chrome, f = { font: p.font || st.font, weight: p.weight || st.weight }; waits.push(document.fonts.load(`${f.weight} 100px "${f.font}"`, p.text || 'A').catch(() => {})); fontChecks.push(f); }
+    if (l.type === 'fx') waits.push(FX.fonts());
     if (l.type === 'text' || l.type === 'captions') {
       waits.push(document.fonts.load(fontStr(p, 40), (p.text || p.srt || 'Aa').slice(0, 200)).catch(() => {}));
       fontChecks.push(p);
     }
   }
 }
+const layerOn = layerActive;
 async function seekAllVideos(t, depth = 0) {
   const ps = [];
+  const tr = depth ? null : activeTransition(t), live = !!(tr && tr.live);
+  const layerActive = (l, tt, s) => (live ? layerOn(l, Math.min(tt, tr.t - 1e-4), s) || layerOn(l, Math.max(tt, tr.t), s) : layerOn(l, tt, s));
   for (const l of S.layers) {
     if (l.type === 'video' && isSeq(l.props.src) && layerActive(l, t, S)) { const e = seqFrame(l, t); if (e) ps.push(e.p); continue; }
+    if (l.type === 'fx' && layerActive(l, t, S)) { ps.push(renderFx(l, t)); continue; }
     if (l.type === 'comp' && depth < 4 && layerActive(l, t, S)) {
       const sub = (ROOT.comps || {})[l.props.comp];
       if (sub) { const lt = compLocalTime(l, sub, t); inComp(l.props.comp, () => { ps.push(seekAllVideos(lt, depth + 1)); }); }
@@ -273,6 +279,26 @@ async function pickAudioCodec(fmt) {
 }
 const BT709 = { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false };
 
+/* Browsers turn canvas pixels into video with the old SD colour matrix. HD players expect BT.709, so do it here. */
+let yuvCtx = null, yuvBuf = null;
+function frame709(src, W, H, init) {
+  if (W % 2 || H % 2) return new VideoFrame(src, init);
+  if (!yuvCtx || yuvCtx.canvas.width !== W || yuvCtx.canvas.height !== H) { yuvCtx = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true, alpha: false }); yuvBuf = new Uint8Array(W * H * 3 / 2); }
+  yuvCtx.drawImage(src, 0, 0, W, H);
+  const d = new Uint32Array(yuvCtx.getImageData(0, 0, W, H).data.buffer), o = yuvBuf, w2 = W >> 1, U = W * H, V = U + (U >> 2);
+  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
+    const i = y * W + x, a = d[i], b = d[i + 1], c = d[i + W], e = d[i + W + 1];
+    o[i] = (11966 * (a & 255) + 40254 * (a >> 8 & 255) + 4064 * (a >> 16 & 255) + 1081344) >> 16;
+    o[i + 1] = (11966 * (b & 255) + 40254 * (b >> 8 & 255) + 4064 * (b >> 16 & 255) + 1081344) >> 16;
+    o[i + W] = (11966 * (c & 255) + 40254 * (c >> 8 & 255) + 4064 * (c >> 16 & 255) + 1081344) >> 16;
+    o[i + W + 1] = (11966 * (e & 255) + 40254 * (e >> 8 & 255) + 4064 * (e >> 16 & 255) + 1081344) >> 16;
+    const r = (a & 255) + (b & 255) + (c & 255) + (e & 255), g = (a >> 8 & 255) + (b >> 8 & 255) + (c >> 8 & 255) + (e >> 8 & 255), l = (a >> 16 & 255) + (b >> 16 & 255) + (c >> 16 & 255) + (e >> 16 & 255), j = (y >> 1) * w2 + (x >> 1);
+    o[U + j] = (-6596 * r - 22189 * g + 28784 * l + 33685504) >> 18;
+    o[V + j] = (28784 * r - 26145 * g - 2639 * l + 33685504) >> 18;
+  }
+  return new VideoFrame(o, { ...init, format: 'I420', codedWidth: W, codedHeight: H, colorSpace: BT709 });
+}
+
 async function exportVideo({ format = 'mp4', mbps = 14, from = 0, to = null, transparent = false, motionBlur = null, onProgress = () => {}, signal } = {}) {
   if (typeof VideoEncoder === 'undefined') throw new Error('This browser cannot encode video (WebCodecs missing). Use Chrome, Edge, or the desktop app.');
   if (transparent) format = 'webm';
@@ -311,7 +337,7 @@ async function exportVideo({ format = 'mp4', mbps = 14, from = 0, to = null, tra
       const t = (f0 + i) / fps;
       await seekAllVideos(t);
       renderFrame(t, { shot: true, mb: useMB });
-      const frame = new VideoFrame(view, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps), ...(transparent ? { alpha: 'keep' } : {}) });
+      const stampT = { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) }, frame = transparent ? new VideoFrame(view, { ...stampT, alpha: 'keep' }) : frame709(view, W, H, stampT);
       venc.encode(frame, { keyFrame: i % (fps * 2) === 0 });
       frame.close();
       if (venc.encodeQueueSize > 6) await new Promise((r) => { const chk = () => (venc.encodeQueueSize <= 2 ? r() : setTimeout(chk, 2)); chk(); });
@@ -400,6 +426,14 @@ async function exportPngZip({ from = 0, to = null, transparent = true, onProgres
   return { blob: new Blob([zipped], { type: 'application/zip' }), format: 'zip', codec: `PNG sequence${transparent ? ' with alpha' : ''}`, audio: null, frames: res.frames, warnings: res.warnings };
 }
 
+/* In a hidden job window toBlob waits for idle time and a GPU copy that nobody is asking for (7 s a picture). Reading a
+   pixel first brings the canvas to memory, and OffscreenCanvas encodes right away. */
+function viewPng() {
+  if (!state.headless) return new Promise((r) => view.toBlob(r, 'image/png'));
+  view.getContext('2d').getImageData(0, 0, 1, 1);
+  const c = new OffscreenCanvas(view.width, view.height); c.getContext('2d').drawImage(view, 0, 0);
+  return c.convertToBlob({ type: 'image/png' });
+}
 async function renderStill(t = state.t, { transparent = false } = {}) {
   state.exporting = true; pauseAllMedia();
   const prevT = state.transparent; state.transparent = transparent;
@@ -407,7 +441,7 @@ async function renderStill(t = state.t, { transparent = false } = {}) {
     const warnings = await ensureAssets();
     await seekAllVideos(t);
     renderFrame(t, { shot: true, mb: S.motionBlur.enabled });
-    const blob = await new Promise((r) => view.toBlob(r, 'image/png'));
+    const blob = await viewPng();
     blob.warnings = warnings;
     return blob;
   } finally { state.exporting = false; state.transparent = prevT; state.dirty = true; }

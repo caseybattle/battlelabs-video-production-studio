@@ -5,7 +5,9 @@
   "main": "desktop/main.js",
   "scripts": {
     "build": "node build.mjs",
-    "start": "electron ."
+    "start": "electron .",
+    "film": "node desktop/film.mjs",
+    "test:film": "node --test desktop/film/compile.test.mjs"
   },
   "keywords": [],
   "author": "Battle Labs (https://battlelabs.co)",

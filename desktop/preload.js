@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('foundryDesktop', {
   writeFrame: (n, bytes) => ipcRenderer.invoke('write-frame', n, bytes),
   writeOut: (name, bytes) => ipcRenderer.invoke('write-out', name, bytes),
   writeBundle: (name, files) => ipcRenderer.invoke('write-bundle', name, files),
+  writeItem: (i, bytes, info) => ipcRenderer.invoke('write-item', i, bytes, info),
   jobDone: (res) => ipcRenderer.invoke('job-done', res),
   filePath: (file) => webUtils.getPathForFile(file) || '',
   toUrl,

@@ -1,0 +1,7 @@
+{
+  "name": "Battle Labs",
+  "colors": { "accent": "#F43201", "ink": "#000000", "paper": "#FFFFFF", "support": [] },
+  "fonts": { "display": "Cormorant Garamond", "body": "Inter" },
+  "materials": ["chrome", "glass", "neon", "balloon"],
+  "logo": ""
+}

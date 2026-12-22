@@ -36,6 +36,26 @@ pip install -r requirements.txt
 python -m playwright install chromium
 ```
 
+## Cut real footage like a film
+
+Motion Foundry edits phone clips from a shot list: named camera moves (dolly zoom, rack focus, crane, parallax and 21
+more), eleven film looks, lenses, light, transitions, captions and a sound mix. It can also put a person in
+five virtual sets (storm, orbit, inferno, desert, neon city) with matching light and weather, run 50 full-frame reel
+effects, and set titles in chrome, gold, glass, ice, lava, neon and six more materials. `film.mjs live` shows the cut
+changing in the app window while an agent works. Claude, Codex or you write
+`film.json`; the tool checks it, draws a storyboard, and renders each shot separately so a change only re-renders that
+shot.
+
+```
+npm run build
+node desktop/film.mjs init clip.mp4
+node desktop/film.mjs cut film.json
+node desktop/film.mjs storyboard film.json
+node desktop/film.mjs render film.json
+```
+
+The full guide, for people and agents: [AGENTS.md](AGENTS.md).
+
 ## 1. Render any of the 37 styles
 
 ```

@@ -272,6 +272,23 @@ const MF = {
     if (!isEase(ease)) throw new Error('Unknown ease ' + ease);
     edit(() => { const k = l.keys[prop] || (l.keys[prop] = []); const i = k.findIndex((x) => Math.abs(x.t - t) < 0.5 / S.fps); if (i >= 0) Object.assign(k[i], { v, ease }); else { k.push({ t, v, ease }); k.sort((a, b) => a.t - b.t); } });
   },
+  /* Film vocabulary (desktop/film/cinema.js). For cutting real footage use film.json and desktop/film.mjs. */
+  cinema: () => clone(schemaDoc().cinema),
+  look: (name, trims = {}) => { const k = CINEMA.LOOKS[name]; if (!k) throw new Error(`Unknown look "${name}". Use ${Object.keys(CINEMA.LOOKS).join(', ')}.`); edit(() => { Object.assign(S.grade, clone(k.g), trims); }); return clone(S.grade); },
+  /* Named 3D camera move, written as ordinary keyframes on the camera layer: MF.cameraMove('crane_up', {start, end, amount}). */
+  cameraMove: (name, o = {}) => {
+    const cam = (o.id && byId(o.id)) || S.layers.find((l) => l.type === 'camera'), p = cam.props;
+    const focal = o.focal || p.focalLength || 18 / Math.tan((p.fov || 35) * Math.PI / 360);
+    const keys = CINEMA.cameraKeys(name, { position: p.position, target: p.target, start: cam.start || 0, end: layerEnd(cam, S), ...o, focal });
+    edit(() => { for (const [k, v] of Object.entries(keys)) cam.keys[k] = v; });
+    return clone(keys);
+  },
+  lightRig: (name) => {
+    const rig = CINEMA.LIGHT_RIGS[name]; if (!rig) throw new Error(`Unknown light rig "${name}". Use ${Object.keys(CINEMA.LIGHT_RIGS).join(', ')}.`);
+    edit(() => { S.layers = S.layers.filter((l) => l.type !== 'light').concat(rig.map((l) => makeLayer('light', clone(l.props), { id: 'rig_' + l.id, name: l.name }))); });
+    afterLoad();
+    return rig.map((l) => 'rig_' + l.id);
+  },
   seek: (t) => seek(t),
   play: () => setPlaying(true),
   pause: () => setPlaying(false),
@@ -313,12 +330,30 @@ async function initDesktop() {
     catch (e) { toast('Scene file has an error: ' + e.message); }
   });
   const job = await D.renderJob();
+  if (job) state.headless = true;
+  if (job && job.kind === 'batch') { await runBatch(D, job); return; }
   if (job) { await runJob(D, job); return; }
   const initial = await D.initialScene();
   if (initial && initial.json) {
     state.assetBase = initial.base || '';
     try { loadScene(initial.json, { undoable: false, fromDisk: true }); seek(S.duration * 0.4); hist.undo.length = 0; } catch (e) { toast('Could not open scene file: ' + e.message); }
   }
+}
+/* Many stills and clips from one launch (film.mjs uses this): starting the app is the slow part of a short shot. */
+async function runBatch(D, job) {
+  try {
+    for (let i = 0; i < job.items.length; i++) {
+      const it = job.items[i], t0 = performance.now();
+      state.assetBase = it.base || ''; assetErrors.clear();
+      const problems = validateScene(it.scene);
+      loadScene(it.scene, { undoable: false, fromDisk: true });
+      let blob, frames = 1, warnings;
+      if (it.kind === 'still') { blob = await renderStill(it.at || 0); warnings = blob.warnings || []; }
+      else { const r = await exportVideo({ format: 'mp4', mbps: it.mbps || 24, onProgress: (f) => D.progress((i + f) / job.items.length, it.label || it.out) }); blob = r.blob; frames = r.frames; warnings = r.warnings; }
+      await D.writeItem(i, new Uint8Array(await blob.arrayBuffer()), { frames, secs: +((performance.now() - t0) / 1000).toFixed(1), warnings: problems.concat(warnings) });
+    }
+    await D.jobDone({ ok: true, info: { kind: 'batch', items: job.items.length } });
+  } catch (e) { await D.jobDone({ ok: false, error: e.message || String(e) }); }
 }
 /* Headless jobs from the CLI. Every job reports problems; --strict turns them into a failure. */
 async function runJob(D, job) {

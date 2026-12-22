@@ -29,6 +29,8 @@
 //     --sound-compare <a> --with <b> [--query "words"]                 (earshot A/B of two files)
 //     --sound-kit [--source engine|uisfx|library] [--role hit] [--refresh] [--out kit.json]   (the sound catalogue)
 //     --sound-mix <cues.json> --out <base>                             (mix + stems + report; desktop/sound/cue.mjs)
+//     --batch    jobs.json     (stills and clips from one launch: [{kind: still|video, scene, base, at, mbps, out}])
+//     --film <command> ...         (cut real footage from a film.json shot list: desktop/film.mjs, see AGENTS.md)
 //     --finish ...                 (everything after it goes to desktop/finish.mjs, run with the system Node)
 //     --studio <spec.yaml> --stage <stage> [--look id]   (looks/studio.mjs, run with the system Node, not Electron's)
 //   Exit codes: 0 ok · 1 failed or problems · 2 bad arguments · 3 timed out.
@@ -38,11 +40,12 @@ const { app, BrowserWindow, ipcMain, dialog, protocol, net, shell } = require('e
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
+const { Readable } = require('node:stream');
 
 const argv = process.argv.slice(app.isPackaged ? 1 : 2);
 const has = (name) => argv.includes(name);
 const arg = (name) => { const i = argv.indexOf(name); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : null; };
-const KINDS = { '--render': 'render', '--still': 'still', '--sheet': 'sheet', '--frames': 'frames', '--validate': 'validate', '--schema': 'schema', '--unreal': 'unreal', '--ue-attach': 'ueattach' };
+const KINDS = { '--render': 'render', '--still': 'still', '--sheet': 'sheet', '--frames': 'frames', '--validate': 'validate', '--schema': 'schema', '--unreal': 'unreal', '--ue-attach': 'ueattach', '--batch': 'batch' };
 const jobFlag = Object.keys(KINDS).find(has);
 const outPath = arg('--out');
 const docsDir = path.join(app.getPath('documents'), 'Motion Foundry');
@@ -78,12 +81,25 @@ app.whenReady().then(() => {
   const soundFlag = SOUND_FLAGS.find(has);
   if (soundFlag) return runSound(soundFlag);
   if (has('--finish')) return runNode('--finish', path.join(__dirname, 'finish.mjs'), 'the finishing tool (desktop/finish.mjs)');
+  if (has('--film')) return runNode('--film', path.join(__dirname, 'film.mjs'), 'the film tool (desktop/film.mjs)');
   if (has('--studio')) return runNode('--studio', path.join(__dirname, '..', 'looks', 'studio.mjs'), 'the looks studio (looks/studio.mjs)');
 
   // mf://app/...  -> bundled app files;  mf://fs/C:/path/file.png -> any local file the scene references
   protocol.handle('mf', async (req) => {
     const u = new URL(req.url);
     const file = u.host === 'app' ? path.join(appDir, decodeURIComponent(u.pathname)) : decodeURIComponent(u.pathname).replace(/^\/([A-Za-z]:)/, '$1');
+    // Video needs byte ranges: without them Chromium can only seek inside what it has already read, so a long clip
+    // kept showing its first frames.
+    const rg = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || '');
+    if (u.host !== 'app' && rg) {
+      try {
+        const size = fs.statSync(file).size, a = +rg[1], z = rg[2] ? Math.min(+rg[2], size - 1) : size - 1;
+        const type = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4' }[path.extname(file).slice(1).toLowerCase()] || 'application/octet-stream';
+        const h = { 'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'bytes', 'Content-Type': type };
+        if (a >= size) return new Response('', { status: 416, headers: { ...h, 'Content-Range': `bytes */${size}` } });
+        return new Response(Readable.toWeb(fs.createReadStream(file, { start: a, end: z })), { status: 206, headers: { ...h, 'Content-Range': `bytes ${a}-${z}/${size}`, 'Content-Length': String(z - a + 1) } });
+      } catch { return new Response('Not found: ' + file, { status: 404, headers: { 'Access-Control-Allow-Origin': '*' } }); }
+    }
     try {
       const res = await net.fetch(pathToFileURL(file).toString(), { headers: req.headers });
       const h = new Headers(res.headers);
@@ -102,12 +118,17 @@ app.whenReady().then(() => {
     let seq = null;
     if (kind === 'ueattach') { try { seq = findSequence(arg('--seq'), path.dirname(path.resolve(outPath))); } catch (e) { return fail(2, e.message); } }
     let scene = null;
-    if (kind !== 'schema') {
+    if (kind === 'batch') {
+      let items;
+      try { items = JSON.parse(fs.readFileSync(path.resolve(input), 'utf8')); } catch (e) { return fail(2, `Could not read batch ${input}: ${e.message}`); }
+      job = { kind, items }; kick(240);
+    }
+    if (kind !== 'schema' && kind !== 'batch') {
       try { scene = JSON.parse(fs.readFileSync(path.resolve(input), 'utf8')); }
       catch (e) { return fail(2, `Could not read scene ${input}: ${e.message}`); }
     }
     const num = (n) => (arg(n) != null ? +arg(n) : null);
-    job = {
+    if (kind !== 'batch') job = {
       kind, scene, base: input ? path.dirname(path.resolve(input)) : '',
       format: arg('--format') || (outPath && /\.(webm|gif|zip)$/i.test(outPath) ? outPath.split('.').pop().toLowerCase() : 'mp4'), mbps: num('--mbps') || 14,
       gifFps: num('--gif-fps'), gifWidth: num('--gif-width'), opaque: has('--opaque'),
@@ -293,6 +314,13 @@ ipcMain.handle('write-frame', (_e, n, bytes) => {
 ipcMain.handle('write-out', (_e, name, bytes) => {
   kick(120);
   fs.writeFileSync(path.join(path.resolve(outPath), path.basename(name)), Buffer.from(bytes));
+});
+ipcMain.handle('write-item', (_e, i, bytes, info) => {
+  kick(240);
+  const it = job.items[i], out = path.resolve(it.out), tmp = out + '.part';
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(tmp, Buffer.from(bytes)); fs.renameSync(tmp, out);
+  log('ITEM ' + JSON.stringify({ i, out, ...info }));
 });
 // Interactive Unreal export: Documents/Motion Foundry/unreal/<name>/, then show it in Explorer.
 ipcMain.handle('write-bundle', (_e, name, files) => {

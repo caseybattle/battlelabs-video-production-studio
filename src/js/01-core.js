@@ -121,14 +121,14 @@ function valueAt(layer, prop, t) {
 /* ================= layer schema =================
    Each prop: P(key, label, kind, opts). kind: num | vec3 | color | text | area | select | bool | range | font | media | layer
    anim:true marks props that can carry keyframes. `unit` documents meaning for agents. */
-const FONTS = ['Bebas Neue', 'Anton', 'Oswald', 'Archivo Black', 'Inter', 'Montserrat', 'Poppins', 'Space Grotesk', 'Bodoni Moda', 'Playfair Display', 'DM Serif Display', 'Merriweather', 'Satisfy', 'Caveat', 'Permanent Marker', 'JetBrains Mono'];
+const FONTS = ['Bebas Neue', 'Anton', 'Oswald', 'Archivo Black', 'Inter', 'Montserrat', 'Poppins', 'Space Grotesk', 'Bodoni Moda', 'Playfair Display', 'DM Serif Display', 'Merriweather', 'Satisfy', 'Caveat', 'Permanent Marker', 'JetBrains Mono', 'Unbounded', 'Titan One', 'Bungee', 'Pacifico', 'Bangers', 'Lobster', 'Shrikhand', 'Rubik Wet Paint', 'Cinzel', 'Cinzel Decorative', 'Monoton', 'Rye', 'Press Start 2P', 'DM Sans', 'Cormorant Garamond'];
 const REVEALS = ['none', 'fade', 'rise', 'drop', 'slideLeft', 'slideRight', 'pop', 'blur', 'type', 'words', 'chars', 'charsPop', 'wipe', 'mask'];
 const EXITS = ['none', 'fade', 'rise', 'drop', 'pop', 'blur', 'wipe'];
 const SHAPES3D = ['box', 'roundedBox', 'sphere', 'torus', 'torusKnot', 'cylinder', 'cone', 'capsule', 'icosahedron', 'octahedron', 'ring', 'plane', 'text3d'];
 const PARTICLE_SHAPES = ['circle', 'square', 'confetti', 'spark', 'star'];
 const BLENDS = { normal: 'source-over', multiply: 'multiply', screen: 'screen', overlay: 'overlay', add: 'lighter', softLight: 'soft-light', hardLight: 'hard-light', colorDodge: 'color-dodge', colorBurn: 'color-burn', darken: 'darken', lighten: 'lighten', difference: 'difference', exclusion: 'exclusion', hue: 'hue', saturation: 'saturation', color: 'color', luminosity: 'luminosity' };
 const MASK_MODES = ['alpha', 'alphaInvert', 'luma', 'lumaInvert'];
-const TRANSITIONS = ['crossfade', 'dip', 'flash', 'push', 'whip', 'zoom', 'wipe', 'iris', 'glitch'];
+const TRANSITIONS = ['crossfade', 'dip', 'flash', 'push', 'whip', 'zoom', 'wipe', 'iris', 'glitch', 'leak', 'focus'];
 const DIRS = ['left', 'right', 'up', 'down'];
 
 const P = (key, label, kind, opts = {}) => ({ key, label, kind, ...opts });
@@ -198,6 +198,8 @@ const SCHEMA = {
     label: 'Image', color: 'var(--t2d)', groups: [
       ['Image', [P('src', 'Source', 'media'), P('fit', 'Fit', 'select', { options: ['width', 'cover', 'contain'] }), P('radius', 'Corner px', 'num', { step: 2, min: 0 }), P('shadow', 'Shadow', 'range', { min: 0, max: 1, step: 0.01 }), P('kenBurns', 'Ken Burns', 'range', { min: 0, max: 0.4, step: 0.01 })]],
       TRANSFORM_2D([P('w', 'Width (0–1)', 'num', { anim: true, step: 0.01 }), P('h', 'Height (cover/contain)', 'num', { anim: true, step: 0.01 })]),
+      ['Light on subject', [P('lightColor', 'Light color', 'color', { unit: 'empty = off; for cutouts' }), P('shadeColor', 'Shade color', 'color'), P('lightDir', 'Light from°', 'num', { step: 5, unit: '0 = right, 90 = above, 180 = left' }), P('lightContrast', 'Contrast', 'range', { min: -0.5, max: 1, step: 0.01 }), P('gain', 'Brightness', 'range', { anim: true, min: 0, max: 4, step: 0.01 }), P('rimColor', 'Edge light color', 'color'), P('rim', 'Edge light', 'range', { anim: true, min: 0, max: 2, step: 0.01 }), P('dissolve', 'Blow away', 'range', { anim: true, min: 0, max: 1, step: 0.01 })]],
+      ['Lens', [P('shake', 'Handheld', 'range', { anim: true, min: 0, max: 5, step: 0.05, unit: 'operator movement' }), P('blur', 'Defocus px', 'num', { anim: true, step: 1, min: 0, unit: 'px at 1080 wide' }), P('cleanBehind', 'Hide subject of', 'layer', { unit: 'id of a cutout layer: the subject is painted out of this picture, so the two can move apart' })]],
       ['Animation', COMMON_2D_ANIM],
       COMPOSITE_2D,
     ],
@@ -207,6 +209,8 @@ const SCHEMA = {
       ['Clip', [P('src', 'Source', 'media', { unit: 'video file, or an image sequence pattern like render/mf.%04d.png' }), P('seqFps', 'Sequence fps', 'num', { step: 1, min: 0, unit: 'image sequences only; 0 = scene fps' }), P('seqFrames', 'Sequence frames', 'num', { step: 1, min: 0, unit: 'image sequences only; holds the last frame after this' }), P('offset', 'Source start s', 'num', { step: 0.1, min: 0 }), P('speed', 'Speed', 'num', { anim: true, step: 0.05, min: 0.05, max: 8, unit: 'keyframe it for speed ramps' }), P('volume', 'Volume', 'range', { anim: true, min: 0, max: 1, step: 0.01 }), P('fit', 'Fit', 'select', { options: ['cover', 'contain', 'width'] }), P('radius', 'Corner px', 'num', { step: 2, min: 0 })]],
       ['Chroma key', [P('chroma', 'Key color', 'color', { unit: 'empty = off; e.g. #00ff00 for green screen' }), P('chromaTol', 'Tolerance', 'range', { min: 0, max: 1, step: 0.01 }), P('chromaSoft', 'Softness', 'range', { min: 0, max: 1, step: 0.01 })]],
       TRANSFORM_2D([P('w', 'Width (0–1)', 'num', { anim: true, step: 0.01 }), P('h', 'Height (0–1)', 'num', { anim: true, step: 0.01 })]),
+      ['Light on subject', [P('lightColor', 'Light color', 'color', { unit: 'empty = off; for cutouts' }), P('shadeColor', 'Shade color', 'color'), P('lightDir', 'Light from°', 'num', { step: 5, unit: '0 = right, 90 = above, 180 = left' }), P('lightContrast', 'Contrast', 'range', { min: -0.5, max: 1, step: 0.01 }), P('gain', 'Brightness', 'range', { anim: true, min: 0, max: 4, step: 0.01 }), P('rimColor', 'Edge light color', 'color'), P('rim', 'Edge light', 'range', { anim: true, min: 0, max: 2, step: 0.01 }), P('dissolve', 'Blow away', 'range', { anim: true, min: 0, max: 1, step: 0.01 })]],
+      ['Lens', [P('shake', 'Handheld', 'range', { anim: true, min: 0, max: 5, step: 0.05, unit: 'operator movement' }), P('blur', 'Defocus px', 'num', { anim: true, step: 1, min: 0, unit: 'px at 1080 wide' }), P('cleanBehind', 'Hide subject of', 'layer', { unit: 'id of a cutout layer: the subject is painted out of this picture, so the two can move apart' })]],
       ['Animation', COMMON_2D_ANIM],
       COMPOSITE_2D,
     ],
@@ -218,6 +222,28 @@ const SCHEMA = {
       COMPOSITE_2D,
     ],
   },
+  lettering: {
+    label: 'Lettering', color: 'var(--t2d)', groups: [
+      ['Letters', [P('text', 'Text', 'textarea'), P('style', 'Material', 'select', { options: ['chrome', 'gold', 'glass', 'balloon', 'ice', 'lava', 'neon', 'holo', 'slime', 'brush', 'candy', 'comic'] }), P('anim', 'Entrance', 'select', { options: ['auto', 'none', 'slam', 'drop', 'rise', 'spin', 'bounce', 'wave', 'wipe', 'flicker', 'stretch', 'type'] }), P('animDur', 'Entrance s', 'num', { step: 0.05, min: 0.05 }), P('stagger', 'Per letter s', 'num', { step: 0.01, min: 0 }), P('exit', 'Exit', 'select', { options: ['none', 'fade', 'burst'] }), P('size', 'Size px', 'num', { step: 5, min: 10 }), P('maxWidth', 'Max width', 'range', { min: 0.1, max: 1.2, step: 0.01 }), P('font', 'Font', 'text', { unit: 'empty = the font that suits the material' }), P('weight', 'Weight', 'text'), P('upper', 'Capitals', 'select', { options: ['auto', 'yes', 'no'] }), P('tracking', 'Tracking', 'num', { step: 0.01 }), P('lineHeight', 'Line height', 'num', { step: 0.02 })]],
+      ['Surface', [P('color', 'Color', 'color', { unit: 'empty = the material default' }), P('color2', 'Color 2', 'color'), P('depth', 'Depth px', 'num', { step: 1, min: -1, unit: '-1 = material default' }), P('sideColor', 'Side color', 'color'), P('shine', 'Light sweep', 'bool'), P('outline', 'Outline px', 'num', { step: 1, min: 0 }), P('outlineColor', 'Outline color', 'color'), P('shadow', 'Shadow', 'range', { min: 0, max: 1, step: 0.01 }), P('skew', 'Slant', 'num', { step: 0.02 })]],
+      TRANSFORM_2D(),
+      COMPOSITE_2D,
+    ],
+  },
+  fx: {
+    label: 'Effect', color: 'var(--t2d)', groups: [
+      ['Effect', [P('effect', 'Effect', 'select', { options: ['cursor', 'prompt', 'zoom_through', 'kinetic', 'camcorder', 'punch', 'clones', 'orbit_cards', 'code', 'slice', 'layers', 'doodle', 'sticker', 'magazine', 'markup', 'keycaps', 'banknote', 'arcade', 'poster', 'timeline', 'impact', 'newspaper', 'tear', 'contact_sheet', 'collapse', 'old_film', 'countdown', 'dial', 'texts', 'blizzard', 'flood', 'portal', 'penthouse', 'green_screen', 'infinite_phone', 'neon_sign', 'spotlight', 'moon', 'rewind', 'freeze', 'shatter', 'sketch', 'cartoon', 'comic_page', 'tiny', 'hand_scan', 'world', 'time_stop', 'invisible', 'wall'] }), P('src', 'Footage', 'media'), P('cut', 'Cutout', 'media', { unit: 'transparent picture or sequence of the subject' }), P('offset', 'Source start s', 'num', { step: 0.1, min: 0 }), P('speed', 'Speed', 'num', { step: 0.05, min: 0.05 }), P('text', 'Words', 'textarea', { unit: 'JSON list; empty = built-in words' }), P('accent', 'Accent', 'color'), P('thumbs', 'Thumbnail times', 'text', { unit: 'seconds in the footage, comma separated' }), P('seqFps', 'Cutout fps', 'num', { step: 1, min: 0 }), P('heads', 'Head positions', 'text'), P('hands', 'Hand positions', 'text'), P('art', 'Drawings', 'text', { unit: 'pattern with * for cel or pencil' }), P('plate', 'Empty room', 'media')]],
+      ['Frame', [P('scale', 'Scale', 'num', { anim: true, step: 0.05 }), P('shake', 'Handheld', 'range', { anim: true, min: 0, max: 8, step: 0.05 }), P('opacity', 'Opacity', 'range', { anim: true, min: 0, max: 1, step: 0.01 })]],
+      COMPOSITE_2D,
+    ],
+  },
+  set: {
+    label: 'Virtual set', color: 'var(--t2d)', groups: [
+      ['World', [P('kind', 'Place', 'select', { options: ['storm', 'orbit', 'inferno', 'desert', 'city', 'rain', 'embers', 'dust'], unit: 'rain, embers and dust are see-through: put them in front' }), P('events', 'Hits at s', 'text', { unit: 'up to 3 seconds from the layer start: lightning in storm and rain, explosions in inferno' }), P('power', 'Exposure', 'range', { anim: true, min: 0, max: 3, step: 0.01 }), P('clock', 'Start clock s', 'num', { step: 0.5 }), P('seed', 'Seed', 'num', { step: 1 }), P('detail', 'Detail', 'range', { min: 0.2, max: 1, step: 0.05, unit: 'share of full size; lower is faster' })]],
+      ['Camera', [P('yaw', 'Turn°', 'num', { anim: true, step: 1 }), P('pitch', 'Look up°', 'num', { anim: true, step: 1 }), P('roll', 'Lean°', 'num', { anim: true, step: 1 }), P('fov', 'Field of view°', 'num', { anim: true, step: 1, min: 10, max: 120 }), P('zoom', 'Zoom', 'num', { anim: true, step: 0.05, min: 0.2 }), P('dolly', 'Travel', 'num', { anim: true, step: 0.1 }), P('shake', 'Handheld', 'range', { anim: true, min: 0, max: 8, step: 0.05 }), P('blur', 'Defocus px', 'num', { anim: true, step: 1, min: 0 }), P('opacity', 'Opacity', 'range', { anim: true, min: 0, max: 1, step: 0.01 })]],
+      COMPOSITE_2D,
+    ],
+  },
   null: {
     label: '2D Null', color: 'var(--t2d)', groups: [TRANSFORM_2D()],
   },
@@ -225,6 +251,7 @@ const SCHEMA = {
     label: 'Composition', color: 'var(--sel)', groups: [
       ['Composition', [P('comp', 'Composition', 'comp', { unit: 'key in scene.comps' }), P('offset', 'Time offset s', 'num', { step: 0.1, unit: 'comp time at this layer start' }), P('speed', 'Speed', 'num', { step: 0.05, min: 0.05 }), P('loop', 'Loop', 'bool'), P('fit', 'Fit', 'select', { options: ['width', 'cover', 'contain'] }), P('radius', 'Corner px', 'num', { step: 2, min: 0 }), P('shadow', 'Shadow', 'range', { min: 0, max: 1, step: 0.01 })]],
       TRANSFORM_2D([P('w', 'Width (0–1)', 'num', { anim: true, step: 0.01 }), P('h', 'Height (cover/contain)', 'num', { anim: true, step: 0.01 })]),
+      ['Lens', [P('shake', 'Handheld', 'range', { anim: true, min: 0, max: 5, step: 0.05, unit: 'operator movement' }), P('blur', 'Defocus px', 'num', { anim: true, step: 1, min: 0, unit: 'px at 1080 wide' }), P('cleanBehind', 'Hide subject of', 'layer', { unit: 'id of a cutout layer: the subject is painted out of this picture, so the two can move apart' })]],
       ['Animation', COMMON_2D_ANIM],
       COMPOSITE_2D,
     ],
@@ -244,7 +271,7 @@ const SCHEMA = {
 };
 const IS3D = (l) => l.type === 'mesh' || l.type === 'model' || l.type === 'light' || l.type === 'group';
 const IS3D_TYPE = (t) => ['mesh', 'model', 'light', 'group', 'camera'].includes(t);
-const IS2D_DRAWN = (l) => ['text', 'shape', 'image', 'video', 'captions', 'particles', 'comp'].includes(l.type);
+const IS2D_DRAWN = (l) => ['text', 'shape', 'image', 'video', 'captions', 'particles', 'comp', 'set', 'lettering', 'fx'].includes(l.type);
 
 const DEFAULT_PROPS = {
   camera: { position: [0, 1.2, 8], target: [0, 0.6, 0], fov: 35, focalLength: 0, sensor: 36, roll: 0, shake: 0, orbit: 0, dof: false, focus: 8, aperture: 0.4, fstop: 0 },
@@ -254,15 +281,18 @@ const DEFAULT_PROPS = {
   light: { kind: 'directional', color: '#ffffff', groundColor: '#b9a68e', intensity: 2.5, position: [3, 6, 4], target: [0, 0, 0], angle: 30, width: 4, height: 4, castShadow: true, shadowSize: 9, shadowRes: 2048, parent: '' },
   text: { text: 'Your headline', arc: 0, font: 'Bebas Neue', weight: '400', italic: false, uppercase: false, size: 150, lineHeight: 0.95, letterSpacing: 0, align: 'center', maxWidth: 0.86, color: '#1d1b18', color2: '', gradientAngle: 90, highlight: '', accentColor: '#e2553c', stroke: '', strokeWidth: 0, shadow: 0, glow: 0, bg: '', bgOpacity: 1, bgPad: 24, bgRadius: 18, x: 0.5, y: 0.3, scale: 1, rotation: 0, opacity: 1, reveal: 'rise', revealDur: 0.6, exit: 'fade', exitDur: 0.35, stagger: 0.06, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: true },
   shape: { kind: 'rect', color: '#e2553c', color2: '#f2a541', stroke: '', strokeWidth: 0, radius: 24, progress: 1, x: 0.5, y: 0.5, w: 0.5, h: 0.08, rotation: 0, scale: 1, opacity: 1, reveal: 'wipe', revealDur: 0.5, exit: 'fade', exitDur: 0.3, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: true },
-  image: { src: '', fit: 'width', radius: 24, shadow: 0.3, kenBurns: 0, x: 0.5, y: 0.5, w: 0.7, h: 0.4, rotation: 0, scale: 1, opacity: 1, reveal: 'pop', revealDur: 0.5, exit: 'fade', exitDur: 0.3, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: true },
-  video: { src: '', seqFps: 0, seqFrames: 0, offset: 0, speed: 1, volume: 1, fit: 'cover', radius: 0, chroma: '', chromaTol: 0.35, chromaSoft: 0.15, x: 0.5, y: 0.5, w: 1, h: 1, rotation: 0, scale: 1, opacity: 1, reveal: 'none', revealDur: 0.4, exit: 'none', exitDur: 0.3, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: false },
+  image: { src: '', fit: 'width', radius: 24, shadow: 0.3, kenBurns: 0, x: 0.5, y: 0.5, w: 0.7, h: 0.4, rotation: 0, scale: 1, opacity: 1, lightColor: '', shadeColor: '', lightDir: 60, lightContrast: 0, gain: 1, rimColor: '#ffffff', rim: 0, dissolve: 0, shake: 0, blur: 0, cleanBehind: '', reveal: 'pop', revealDur: 0.5, exit: 'fade', exitDur: 0.3, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: true },
+  video: { src: '', seqFps: 0, seqFrames: 0, offset: 0, speed: 1, volume: 1, fit: 'cover', radius: 0, chroma: '', chromaTol: 0.35, chromaSoft: 0.15, x: 0.5, y: 0.5, w: 1, h: 1, rotation: 0, scale: 1, opacity: 1, lightColor: '', shadeColor: '', lightDir: 60, lightContrast: 0, gain: 1, rimColor: '#ffffff', rim: 0, dissolve: 0, shake: 0, blur: 0, cleanBehind: '', reveal: 'none', revealDur: 0.4, exit: 'none', exitDur: 0.3, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: false },
   captions: { srt: '1\n00:00:00,500 --> 00:00:02,000\nCaptions go right here\n\n2\n00:00:02,000 --> 00:00:04,000\nevery word lights up', words: '', style: 'karaoke', wordsPerLine: 4, font: 'Montserrat', weight: '900', uppercase: true, size: 78, color: '#ffffff', pastColor: '#ffffff', activeColor: '#ffd34d', emphasis: '', emphasisColor: '#ff5a5f', stroke: '#111111', strokeWidth: 10, boxColor: '#e2553c', bg: '', bgOpacity: 0.7, y: 0.68, maxWidth: 0.86, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: false },
+  lettering: { text: 'MAKE IT\nMOVE', style: 'chrome', anim: 'auto', animDur: 0.5, stagger: 0.045, exit: 'none', size: 230, maxWidth: 0.92, font: '', weight: '', upper: 'auto', tracking: 0, lineHeight: 1.02, color: '', color2: '', depth: -1, sideColor: '', shine: false, outline: 0, outlineColor: '#ffffff', shadow: 0.7, skew: 0, x: 0.5, y: 0.3, scale: 1, rotation: 0, opacity: 1, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: false },
+  fx: { effect: 'sticker', brand: '', src: '', cut: '', offset: 0, speed: 1, text: '', accent: '#F43201', thumbs: '', seqFps: 0, heads: '', hands: '', art: '', plate: '', scale: 1, shake: 0, opacity: 1, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: false },
+  set: { kind: 'storm', events: '', power: 1, clock: 0, seed: 0, detail: 0.6, yaw: 0, pitch: 8, roll: 0, fov: 58, zoom: 1, dolly: 0, shake: 0, blur: 0, opacity: 1, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: false },
   null: { x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1 },
-  comp: { comp: '', offset: 0, speed: 1, loop: false, fit: 'width', radius: 0, shadow: 0, kenBurns: 0, x: 0.5, y: 0.5, w: 1, h: 1, scale: 1, rotation: 0, opacity: 1, reveal: 'none', revealDur: 0.4, exit: 'none', exitDur: 0.3, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: true },
+  comp: { comp: '', offset: 0, speed: 1, loop: false, fit: 'width', radius: 0, shadow: 0, kenBurns: 0, x: 0.5, y: 0.5, w: 1, h: 1, scale: 1, rotation: 0, opacity: 1, shake: 0, blur: 0, cleanBehind: '', reveal: 'none', revealDur: 0.4, exit: 'none', exitDur: 0.3, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: true },
   particles: { shape: 'confetti', burst: 140, rate: 0, life: 3, x: 0.5, y: 0.45, spread: 0.1, spreadY: 0, angle: -90, angleSpread: 70, speed: 1500, gravity: 1700, drag: 1.2, wobble: 0.3, seed: 7, colors: '#e2553c,#f2a541,#2f6fdb,#3c8d7a,#ffd34d', size: 22, sizeVar: 0.4, spin: 540, shrink: false, fadeOut: true, opacity: 1, blend: 'normal', parent: '', maskBy: '', maskMode: 'alpha', motionBlur: true },
   audio: { src: '', offset: 0, volume: 1, fadeIn: 0.3, fadeOut: 0.8, duckUnder: '', duckAmount: 0.6 },
 };
-const TYPE_NAMES = { camera: 'Camera', mesh: 'Shape', model: 'Model', group: '3D Null', light: 'Light', text: 'Text', shape: 'Shape', image: 'Image', video: 'Video', captions: 'Captions', null: 'Null', particles: 'Particles', comp: 'Comp', audio: 'Audio' };
+const TYPE_NAMES = { camera: 'Camera', mesh: 'Shape', model: 'Model', group: '3D Null', light: 'Light', text: 'Text', shape: 'Shape', image: 'Image', video: 'Video', captions: 'Captions', set: 'Set', lettering: 'Lettering', fx: 'Effect', null: 'Null', particles: 'Particles', comp: 'Comp', audio: 'Audio' };
 const VEC_PROPS = ['position', 'rotation', 'scale', 'spin', 'target'];
 const animKeysOf = (type) => new Set(SCHEMA[type].groups.flatMap((g) => g[1]).filter((p) => p.anim).map((p) => p.key));
 
@@ -275,7 +305,7 @@ function defaultSceneFields() {
   return {
     background: { type: 'gradient', color: '#f6efe4', color2: '#f3c9b4', angle: 160 },
     world: { exposure: 1, env: 'studio', hdri: '', hdriBackground: false, envIntensity: 1, fog: false, fogColor: '#f3d9c8', fogNear: 8, fogFar: 26, fogHeight: 4, volumetricFog: false, fogGlow: 0.5, lightShafts: false, sky: false, unrealOutput: 'alpha', floor: true, floorStyle: 'shadow', floorColor: '#efe2d3', floorShadow: 0.35, shadowSoftness: 0.5, softShadows: false, ao: 0, aoRadius: 0.5, hdrBloom: 0, hdrBloomThreshold: 1, toneMapping: 'aces', envRotation: 0, unitMeters: 1 },
-    grade: { brightness: 1, contrast: 1, saturation: 1, hue: 0, temperature: 0, vignette: 0.15, grain: 0.04, bloom: 0, bloomThreshold: 0.75, bloomRadius: 1, chromatic: 0, sharpen: 0, lut: '', lutStrength: 1, fadeIn: 0, fadeOut: 0, fadeColor: '#000000' },
+    grade: { brightness: 1, contrast: 1, saturation: 1, hue: 0, temperature: 0, vignette: 0.15, grain: 0.04, bloom: 0, bloomThreshold: 0.75, bloomRadius: 1, chromatic: 0, sharpen: 0, lut: '', lutStrength: 1, fadeIn: 0, fadeOut: 0, fadeColor: '#000000', ...clone(CINEMA.GRADE_EXTRA) },
     motionBlur: { enabled: false, samples: 8, shutter: 0.5 },
   };
 }
@@ -306,7 +336,9 @@ function normalizeScene(s, { isComp = false } = {}) {
   s.motionBlur = Object.assign(d.motionBlur, s.motionBlur || {});
   s.fonts = Array.isArray(s.fonts) ? s.fonts.filter((f) => f && f.family && f.src) : [];
   s.markers = Array.isArray(s.markers) ? s.markers.filter((m) => m && isNum(+m.t)).map((m) => ({ t: +m.t, label: m.label || '' })).sort((a, b) => a.t - b.t) : [];
-  s.transitions = Array.isArray(s.transitions) ? s.transitions.filter((x) => x && isNum(+x.t)).map((x) => ({ t: +x.t, dur: +x.dur || 0.5, type: TRANSITIONS.includes(x.type) ? x.type : 'crossfade', dir: DIRS.includes(x.dir) ? x.dir : 'left', color: isColor(x.color) ? x.color : '#000000' })).sort((a, b) => a.t - b.t) : [];
+  s.transitions = Array.isArray(s.transitions) ? s.transitions.filter((x) => x && isNum(+x.t)).map((x) => ({ t: +x.t, dur: +x.dur || 0.5, type: TRANSITIONS.includes(x.type) ? x.type : 'crossfade', dir: DIRS.includes(x.dir) ? x.dir : 'left', color: isColor(x.color) ? x.color : '#000000', ...(x.live ? { live: true } : {}) })).sort((a, b) => a.t - b.t) : [];
+  s.looks = Array.isArray(s.looks) ? s.looks.filter((x) => x && isNum(+x.t) && x.grade).map((x) => ({ t: +x.t, end: isNum(+x.end) ? +x.end : s.duration, name: x.name || '', grade: x.grade })).sort((a, b) => a.t - b.t) : [];
+  if (!s.looks.length) delete s.looks;
   s.layers = Array.isArray(s.layers) ? s.layers : [];
   if (!s.layers.some((l) => l && l.type === 'camera')) s.layers.push({ type: 'camera', id: 'camera', name: 'Camera' });
   const seen = new Set(), counts = {};
@@ -557,6 +589,7 @@ function schemaDoc() {
       fonts: '[{family, src, weight?, style?}] extra font files (woff2/ttf/otf)',
       markers: '[{t, label}]',
       transitions: `[{t, dur, type: ${TRANSITIONS.join('|')}, dir: ${DIRS.join('|')}, color}] cut point t; outgoing layers end at t, incoming start at t`,
+      looks: '[{t, end, name, grade: {...}}] optional per-shot finishing: between t and end these grade fields replace scene.grade; blended across transitions',
       layers: '[layer] front to back',
       comps: '{id: composition} nested compositions: each has name, width, height, fps, duration, background (default none = transparent), world, layers. Place one with a layer of type "comp" whose props.comp is the id. Comps can contain 3D and other comps (4 levels).',
     },
@@ -567,6 +600,7 @@ function schemaDoc() {
     }])),
     easings: EASE_NAMES.concat(['cubic(x1,y1,x2,y2)']),
     fonts: FONTS,
+    cinema: { looks: CINEMA.LOOKS, lenses: CINEMA.LENSES, lights: CINEMA.LIGHTS, footageMoves: Object.fromEntries(Object.entries(CINEMA.MOVES).map(([k, m]) => [k, m.about])), cameraMoves3d: Object.keys(CINEMA.RIGS), lightRigs3d: Object.keys(CINEMA.LIGHT_RIGS), filmCommand: 'node desktop/film.mjs help' },
     reveals: REVEALS, exits: EXITS, blends: Object.keys(BLENDS), maskModes: MASK_MODES, transitions: TRANSITIONS, shapes3d: SHAPES3D,
   };
 }

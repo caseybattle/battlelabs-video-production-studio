@@ -719,8 +719,8 @@ function ensureDofRT(W, H) {
 const compTex = new THREE.CanvasTexture(comp);
 compTex.colorSpace = THREE.NoColorSpace; compTex.premultiplyAlpha = false; compTex.generateMipmaps = false; compTex.minFilter = THREE.LinearFilter;
 let rtBloomA = null, rtBloomB = null;
-function ensureBloomRT(W, H) {
-  const w = Math.max(2, Math.round(W / 2)), h = Math.max(2, Math.round(H / 2));
+function ensureBloomRT(W, H, div = 2) {
+  const w = Math.max(2, Math.round(W / div)), h = Math.max(2, Math.round(H / div));
   if (rtBloomA && rtBloomA.width === w && rtBloomA.height === h) return;
   rtBloomA && rtBloomA.dispose(); rtBloomB && rtBloomB.dispose();
   rtBloomA = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType });
@@ -767,12 +767,102 @@ function currentLut() {
   }
   return lutTex ? { t: lutTex, n: lutSize, on: true } : { t: identityLut, n: 2, on: false };
 }
+/* Film finishing. Everything here is off by default: with the default grade the picture is bit-identical to before. */
+const filmUniforms = () => ({
+  filmOn: { value: 0 }, lift: { value: new THREE.Vector3() }, gammaInv: { value: new THREE.Vector3(1, 1, 1) }, gain: { value: new THREE.Vector3(1, 1, 1) },
+  shadowTint: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, highlightTint: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, splitTone: { value: 0 }, film: { value: 0 },
+  halation: { value: 0 }, streak: { value: 0 }, tStreak: { value: null }, streakColor: { value: new THREE.Vector3(0.35, 0.63, 1) }, distortion: { value: 0 }, edgeBlur: { value: 0 },
+  weaveUv: { value: new THREE.Vector3(0, 0, 1) }, flick: { value: 1 }, grainSize: { value: 1 }, barX: { value: 0 }, barY: { value: 0 },
+  leak: { value: 0 }, leakColor: { value: new THREE.Vector3(1, 0.5, 0.2) }, haze: { value: 0 }, hazeColor: { value: new THREE.Vector3(0.8, 0.84, 0.9) }, blinds: { value: 0 }, clock: { value: 0 },
+});
+const FILM_GLSL = `
+    uniform float filmOn, splitTone, film, halation, streak, distortion, edgeBlur, flick, grainSize, barX, barY, leak, haze, blinds, clock;
+    uniform vec3 lift, gammaInv, gain, shadowTint, highlightTint, streakColor, weaveUv, leakColor, hazeColor; uniform sampler2D tStreak;
+    vec2 filmWarp(vec2 uv) {
+      if (filmOn < 0.5) return uv;
+      vec2 p = (uv - 0.5) / weaveUv.z + weaveUv.xy;
+      if (distortion != 0.0) { vec2 q = p * vec2(res.x / max(res.x, res.y), res.y / max(res.x, res.y)) * 2.0; float r = dot(q, q); p *= (1.0 + distortion * r) / (1.0 + max(distortion, 0.0) * 2.0); }
+      return p + 0.5;
+    }
+    vec4 filmEdge(vec2 uv, vec4 base) {
+      float m = smoothstep(0.28, 0.72, length((uv - 0.5) * vec2(1.0, 0.92))) * edgeBlur;
+      if (m < 0.01) return base;
+      vec4 s = base; float ws = 1.0;
+      for (int i = 0; i < 20; i++) { float fi = float(i) + 0.5, th = fi * 2.39996323; s += texture2D(tIn, uv + vec2(cos(th), sin(th)) * sqrt(fi / 20.0) * m * 0.014 * vec2(res.y / res.x, 1.0)); ws += 1.0; }
+      return s / ws;
+    }
+    vec3 filmColor(vec3 c, vec2 uv) {
+      if (haze > 0.0) { float h = haze * (0.35 + 0.65 * smoothstep(0.0, 0.75, uv.y)); c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - hazeColor * h * 0.55); }
+      if (blinds > 0.0) { float b = sin((uv.y * 1.15 + uv.x * 0.22) * 62.0); c *= 1.0 - blinds * 0.62 * smoothstep(-0.25, 0.35, b) * smoothstep(1.25, 0.2, uv.x + 0.15); }
+      if (halation > 0.0) { vec3 h = texture2D(tBloom, uv).rgb * vec3(1.0, 0.28, 0.1) * halation * 1.5; c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - clamp(h, 0.0, 1.0)); }
+      if (streak > 0.0) { vec3 k = texture2D(tStreak, uv).rgb; c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - clamp(dot(k, vec3(0.333)) * streakColor * streak * 2.6, 0.0, 1.0)); }
+      if (leak > 0.0) { float e = pow(clamp(1.0 - uv.x * 1.35 + 0.25 * sin(uv.y * 3.1 + clock * 0.9), 0.0, 1.0), 2.2) * (0.72 + 0.28 * sin(clock * 1.7)); c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - clamp(leakColor * e * leak * 1.2, 0.0, 1.0)); }
+      c = max(c, 0.0);
+      c = pow(clamp(c * gain + lift * (1.0 - c), 0.0, 4.0), gammaInv);
+      if (splitTone > 0.0) { float l = dot(clamp(c, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722)); vec3 sh = (shadowTint - dot(shadowTint, vec3(0.2126, 0.7152, 0.0722))), hi = (highlightTint - dot(highlightTint, vec3(0.2126, 0.7152, 0.0722)));
+        c += (sh * (1.0 - smoothstep(0.0, 0.62, l)) * (0.25 + l * 1.5) + hi * smoothstep(0.18, 0.5, l) * (1.0 - 0.8 * smoothstep(0.58, 0.88, l))) * splitTone; }
+      if (film > 0.0) { vec3 x = max(c, 0.0); vec3 f = (x * (x * 1.18 + 0.30)) / (x * (x * 1.03 + 0.26) + 0.135); f = f / ((1.18 + 0.30) / (1.03 + 0.26 + 0.135)); f = f * 0.965 + 0.012; c = mix(c, f, film * 0.6); }
+      return c;
+    }`;
+const streakMat = new THREE.ShaderMaterial({
+  uniforms: { tIn: { value: null }, step1: { value: 0.001 } }, vertexShader: VERT, toneMapped: false, depthTest: false,
+  fragmentShader: `uniform sampler2D tIn; uniform float step1; varying vec2 vUv;
+    void main(){ vec3 s = vec3(0.0); float ws = 0.0; for (int i = -16; i <= 16; i++) { float f = float(i), w = exp(-abs(f) * 0.16); s += texture2D(tIn, vUv + vec2(f * step1, 0.0)).rgb * w; ws += w; } gl_FragColor = vec4(s / ws, 1.0); }`,
+});
+let rtStreakA = null, rtStreakB = null;
+/* The grade in force at time t: scene.grade, or the shot's own look, blended across a transition. */
+function gradeAt(t) {
+  const L = S.looks;
+  if (!L || !L.length) return S.grade;
+  const pick = (x) => { const k = L.find((q) => x >= q.t - 1e-6 && x < q.end - 1e-6); return k ? { ...S.grade, ...k.grade } : S.grade; };
+  const tr = activeTransition(t);
+  if (!tr) return pick(t);
+  const a = pick(tr.t - 1e-3), b = pick(tr.t + 1e-3), k = EASE.inOut(clamp((t - (tr.t - tr.dur / 2)) / tr.dur)), out = { ...a };
+  for (const f of Object.keys(b)) {
+    if (typeof b[f] === 'number' && typeof a[f] === 'number') out[f] = f === 'grainSize' || f === 'letterbox' ? (k < 0.5 ? a[f] : b[f]) : a[f] + (b[f] - a[f]) * k;
+    else if (Array.isArray(b[f]) && Array.isArray(a[f])) out[f] = a[f].map((x, i) => x + (b[f][i] - x) * k);
+    else out[f] = k < 0.5 ? a[f] : b[f];
+  }
+  return out;
+}
+const vec3Hex = (v, h) => { const [r, g, b] = hexToRgb(isColor(h) ? h : '#808080'); return v.set(r / 255, g / 255, b / 255); };
+function filmPost(t, g, W, H) {
+  const u = finalMat.uniforms, one = (a, n) => a.every((x) => Math.abs(x - n) < 1e-6);
+  const lift = g.lift || [0, 0, 0], gamma = g.gamma || [1, 1, 1], gain = g.gain || [1, 1, 1], fr = Math.round(t * S.fps);
+  const target = +g.letterbox || 0, asp = W / H;
+  u.barY.value = target > asp ? asp / target / 2 : 0; u.barX.value = target > 0 && target < asp ? target / asp / 2 : 0;
+  u.grainSize.value = Math.max(1, (g.grainSize || 1) * (g.grainSize > 1 ? PX() : 1));
+  u.edgeBlur.value = g.edgeBlur || 0;
+  u.flick.value = g.flicker > 0 ? 1 + (hash01('f' + fr) - 0.5) * 0.09 * g.flicker : 1;
+  const on = !!(g.splitTone || g.film || g.halation || g.streak || g.distortion || g.weave || g.leak || g.haze || g.blinds) || !one(lift, 0) || !one(gamma, 1) || !one(gain, 1);
+  u.filmOn.value = on ? 1 : 0;
+  if (!on) return;
+  u.lift.value.fromArray(lift); u.gammaInv.value.set(...gamma.map((x) => 1 / Math.max(0.05, x))); u.gain.value.fromArray(gain);
+  vec3Hex(u.shadowTint.value, g.shadowTint); vec3Hex(u.highlightTint.value, g.highlightTint); vec3Hex(u.streakColor.value, g.streakColor); vec3Hex(u.leakColor.value, g.leakColor); vec3Hex(u.hazeColor.value, g.hazeColor);
+  for (const k of ['splitTone', 'film', 'halation', 'streak', 'distortion', 'leak', 'haze', 'blinds']) u[k].value = +g[k] || 0;
+  u.clock.value = t;
+  const w = +g.weave || 0;   // gate weave: the film sits a hair differently in the gate on every frame
+  u.weaveUv.value.set((Math.sin(t * 5.3) * 0.6 + (hash01('x' + fr) - 0.5) * 0.7) * w * 0.0011, (Math.sin(t * 3.7 + 1) * 0.6 + (hash01('y' + fr) - 0.5) * 0.9) * w * 0.0011, 1 + w * 0.003);
+  if (g.streak > 0) {
+    const sw = Math.max(2, Math.round(W / 4)), sh = Math.max(2, Math.round(H / 4));
+    if (!rtStreakA || rtStreakA.width !== sw || rtStreakA.height !== sh) {
+      if (rtStreakA) { rtStreakA.dispose(); rtStreakB.dispose(); }
+      rtStreakA = new THREE.WebGLRenderTarget(sw, sh, { type: THREE.HalfFloatType }); rtStreakB = new THREE.WebGLRenderTarget(sw, sh, { type: THREE.HalfFloatType });
+    }
+    brightMat.uniforms.tIn.value = compTex; brightMat.uniforms.threshold.value = 0.9; runPass(brightMat, rtStreakA);
+    streakMat.uniforms.tIn.value = rtStreakA.texture; streakMat.uniforms.step1.value = 0.0035; runPass(streakMat, rtStreakB);
+    streakMat.uniforms.tIn.value = rtStreakB.texture; streakMat.uniforms.step1.value = 0.019; runPass(streakMat, rtStreakA);
+    u.tStreak.value = rtStreakA.texture;
+  } else u.tStreak.value = compTex;
+}
+
 const finalMat = new THREE.ShaderMaterial({
   uniforms: {
     tIn: { value: compTex }, tBloom: { value: null }, tLut: { value: identityLut }, lutSize: { value: 2 }, lutOn: { value: 0 }, lutStrength: { value: 1 },
     res: { value: new THREE.Vector2(1, 1) }, brightness: { value: 1 }, contrast: { value: 1 }, saturation: { value: 1 }, hue: { value: 0 }, temperature: { value: 0 },
     bloom: { value: 0 }, vignette: { value: 0 }, grain: { value: 0 }, seed: { value: 0 }, chromatic: { value: 0 }, sharpen: { value: 0 },
     fade: { value: 0 }, fadeColor: { value: new THREE.Color() }, keepAlpha: { value: 0 },
+    ...filmUniforms(),
   },
   vertexShader: VERT, toneMapped: false, depthTest: false, transparent: true,
   fragmentShader: `
@@ -780,28 +870,38 @@ const finalMat = new THREE.ShaderMaterial({
     uniform sampler2D tIn; uniform sampler2D tBloom; uniform sampler3D tLut; uniform float lutSize, lutOn, lutStrength;
     uniform vec2 res; uniform float brightness, contrast, saturation, hue, temperature, bloom, vignette, grain, seed, chromatic, sharpen, fade, keepAlpha;
     uniform vec3 fadeColor; varying vec2 vUv;
+    ${FILM_GLSL}
     float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
     vec3 hueRot(vec3 c, float a){ const mat3 toY = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
       const mat3 toR = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
       vec3 y = toY * c; float h = atan(y.z, y.y) + a; float ch = length(y.yz); return toR * vec3(y.x, ch * cos(h), ch * sin(h)); }
     void main(){
-      vec2 uv = vUv; vec2 d = (uv - 0.5);
+      vec2 uv = filmWarp(vUv); vec2 d = (uv - 0.5);
       vec4 base = texture2D(tIn, uv);
+      if (edgeBlur > 0.0) base = filmEdge(uv, base);
       vec3 c = base.rgb;
       if (chromatic > 0.0) { vec2 o = d * chromatic * 0.012; c.r = texture2D(tIn, uv + o).r; c.b = texture2D(tIn, uv - o).b; }
       if (sharpen > 0.0) { vec2 px = 1.0 / res;
         vec3 n = texture2D(tIn, uv + vec2(px.x, 0.0)).rgb + texture2D(tIn, uv - vec2(px.x, 0.0)).rgb + texture2D(tIn, uv + vec2(0.0, px.y)).rgb + texture2D(tIn, uv - vec2(0.0, px.y)).rgb;
         c += (c * 4.0 - n) * sharpen * 0.5; }
-      c *= brightness;
+      c *= brightness * flick;
       c = (c - 0.5) * contrast + 0.5;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, saturation);
       if (hue != 0.0) c = hueRot(c, hue);
       c += vec3(temperature, temperature * 0.2, -temperature) * 0.08;
       if (bloom > 0.0) { vec3 b = texture2D(tBloom, uv).rgb * bloom * 1.6; c = 1.0 - (1.0 - clamp(c, 0.0, 1.0)) * (1.0 - clamp(b, 0.0, 1.0)); }
+      if (filmOn > 0.5) c = filmColor(c, uv);
       c = clamp(c, 0.0, 1.0);
       if (lutOn > 0.5) { vec3 lc = texture(tLut, c * ((lutSize - 1.0) / lutSize) + 0.5 / lutSize).rgb; c = mix(c, lc, lutStrength); }
       if (vignette > 0.0) { float v = smoothstep(0.35, 0.95, length(d * vec2(res.x / max(res.x, res.y), res.y / max(res.x, res.y)) * 1.6)); c *= 1.0 - v * vignette * 0.85; }
-      if (grain > 0.0) { float g = hash(uv * res + seed) - 0.5; c += g * grain * 0.9; }
+      if (grain > 0.0) {
+        if (grainSize <= 1.0) { float g = hash(uv * res + seed) - 0.5; c += g * grain * 0.9; }
+        else { vec2 q = vUv * res / grainSize, f = fract(q); f = f * f * (3.0 - 2.0 * f); q = floor(q);
+          float g = mix(mix(hash(q + seed), hash(q + vec2(1.0, 0.0) + seed), f.x), mix(hash(q + vec2(0.0, 1.0) + seed), hash(q + vec2(1.0, 1.0) + seed), f.x), f.y) - 0.5;
+          float lm = dot(c, vec3(0.2126, 0.7152, 0.0722)); c += g * grain * 1.7 * (0.35 + 0.65 * (1.0 - abs(2.0 * lm - 1.0))); }
+      }
+      if (barY > 0.0 && abs(vUv.y - 0.5) > barY) c = vec3(0.0);
+      if (barX > 0.0 && abs(vUv.x - 0.5) > barX) c = vec3(0.0);
       c = mix(c, fadeColor, fade);
       float a = keepAlpha > 0.5 ? base.a : 1.0;
       gl_FragColor = vec4(clamp(c, 0.0, 1.0) * a, a);
@@ -809,21 +909,23 @@ const finalMat = new THREE.ShaderMaterial({
 });
 
 function postProcess(t) {
-  const W = S.width, H = S.height, g = S.grade;
+  const W = S.width, H = S.height, g = gradeAt(t);
   refreshTex(compTex, comp);
   let bloomTex = null;
-  if (g.bloom > 0) {
-    ensureBloomRT(W, H);
-    brightMat.uniforms.tIn.value = compTex; brightMat.uniforms.threshold.value = g.bloomThreshold ?? 0.75;
+  if (g.bloom > 0 || g.halation > 0) {
+    const div = g.bloom > 0 ? 2 : 4;   // halation alone is wide and soft: quarter size looks the same and costs a quarter
+    ensureBloomRT(W, H, div);
+    brightMat.uniforms.tIn.value = compTex; brightMat.uniforms.threshold.value = g.bloom > 0 ? g.bloomThreshold ?? 0.75 : 0.8;
     runPass(brightMat, rtBloomA);
     const r = new THREE.Vector2(rtBloomA.width, rtBloomA.height);
     for (let i = 0; i < 2; i++) {
-      blurMat.uniforms.res.value = r; blurMat.uniforms.radius.value = (g.bloomRadius ?? 1) * (i + 1) * 0.9 * PX();
+      blurMat.uniforms.res.value = r; blurMat.uniforms.radius.value = (g.bloomRadius ?? 1) * (i + 1) * 0.9 * PX() * 2 / div;
       blurMat.uniforms.tIn.value = rtBloomA.texture; blurMat.uniforms.dir.value.set(1, 0); runPass(blurMat, rtBloomB);
       blurMat.uniforms.tIn.value = rtBloomB.texture; blurMat.uniforms.dir.value.set(0, 1); runPass(blurMat, rtBloomA);
     }
     bloomTex = rtBloomA.texture;
   }
+  filmPost(t, g, W, H);
   const lut = currentLut();
   let fade = 0;
   if (g.fadeIn > 0 && t < g.fadeIn) fade = Math.max(fade, 1 - t / g.fadeIn);
@@ -890,8 +992,10 @@ function getVideo(l) {
 }
 /* Source time for a clip; keyed speed (ramps) is integrated over the layer's life. */
 function videoTimeFor(l, t) {
-  const st = l.start || 0, life = Math.max(0, t - st);
+  const st = l.start || 0, early = t < st && (S.transitions || []).some((x) => x.live);
+  const life = early ? t - st : Math.max(0, t - st);   // live transitions keep both shots running through the cut
   const k = l.keys && l.keys.speed;
+  if (early) return Math.max(0, (l.props.offset || 0) + life * (k && k.length ? k[0].v : l.props.speed || 1));
   if (!k || !k.length) return (l.props.offset || 0) + life * (l.props.speed || 1);
   let s = 0; const dt = 1 / 240;
   for (let x = 0; x < life; x += dt) s += Math.max(0.01, valueAt(l, 'speed', st + x + Math.min(dt, life - x) / 2)) * Math.min(dt, life - x);
@@ -1139,6 +1243,80 @@ function drawShape(ctx, l, t, W, H) {
   ctx.restore();
 }
 
+/* Operator movement: a few slow sines, never a random jitter. Returns px at 1080 and degrees. */
+function handheld(a, t) {
+  if (!a) return { x: 0, y: 0, r: 0 };
+  const n = (f, o) => Math.sin(t * f + o) * 0.55 + Math.sin(t * f * 2.31 + o * 1.7) * 0.3 + Math.sin(t * f * 4.7 + o * 2.9) * 0.15;
+  return { x: n(1.5, 1) * 8 * a, y: n(1.9, 2.4) * 9 * a, r: n(1.1, 4) * 0.28 * a };
+}
+/* Defocus without dark borders: the picture is stretched past its own edge before it is blurred. */
+const softA = mkCanvas(), softB = mkCanvas();
+function drawDefocused(ctx, source, w, h, r) {
+  const f = Math.max(1, Math.min(6, r / 1.6)), m = Math.ceil(r * 2.5), W = Math.max(2, Math.round((w + 2 * m) / f)), H = Math.max(2, Math.round((h + 2 * m) / f));
+  sizeTo(softA, W, H); sizeTo(softB, W, H);
+  const a = softA.getContext('2d'), b = softB.getContext('2d'), q = m / f;
+  a.globalCompositeOperation = 'copy'; a.drawImage(source, 0, 0, W, H); a.globalCompositeOperation = 'source-over';
+  a.clearRect(q, q, W - 2 * q, H - 2 * q); a.drawImage(source, q, q, W - 2 * q, H - 2 * q);
+  b.globalCompositeOperation = 'copy'; b.filter = `blur(${(r / f).toFixed(2)}px)`; b.drawImage(softA, 0, 0); b.filter = 'none';
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(softB, -w / 2 - m, -h / 2 - m, w + 2 * m, h + 2 * m);
+}
+/* Paint the subject out of the background: remove the cutout, then fill the hole from its surroundings (pull-push:
+   ever smaller copies average the neighbours, then get stacked back large to small). Good behind a moving or soft
+   background; a still, sharp background wants a real plate. */
+const plateC = mkCanvas(), plateF = mkCanvas(), plateL = [];
+function mediaFrame(l, t) {
+  if (l.type === 'image') { const e = getImage(l.props.src); return e && e.ready ? e.img : null; }
+  if (isSeq(l.props.src)) { const e = seqFrame(l, t); return e && e.ready ? e.img : null; }
+  const e = getVideo(l); return e && e.ready ? e.v : null;
+}
+function cleanPlate(l, t, source, sw, sh, q = 1) {
+  const cut = byId(l.props.cleanBehind), m = cut && cut !== l && mediaFrame(cut, t);
+  return m ? fillBehind(source, m, sw, sh, q) : source;
+}
+function fillBehind(source, m, sw, sh, q = 1) {
+  const k = Math.min(1, S.height / Math.max(1, sh), 1920 / Math.max(sw, sh)) * q, W = Math.max(2, Math.round(sw * k)), H = Math.max(2, Math.round(sh * k));
+  sizeTo(plateC, W, H); sizeTo(plateF, W, H);
+  const c = plateC.getContext('2d'), f = plateF.getContext('2d'), g = Math.max(3, W * 0.009);
+  c.globalCompositeOperation = 'copy'; c.drawImage(source, 0, 0, W, H);
+  c.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.drawImage(m, Math.cos(a) * g, Math.sin(a) * g, W, H); }
+  c.drawImage(m, 0, 0, W, H); c.drawImage(m, 0, 0, W, H);
+  c.globalCompositeOperation = 'source-over';
+  let prev = plateC, n = 0, w = W, h = H;
+  while (Math.max(w, h) > 130 && n < 8) {
+    w = Math.max(2, w >> 1); h = Math.max(2, h >> 1);
+    const q = plateL[n] || (plateL[n] = mkCanvas()); sizeTo(q, w, h);
+    const x = q.getContext('2d', { willReadFrequently: true }); x.globalCompositeOperation = 'copy'; x.imageSmoothingQuality = 'medium'; x.drawImage(prev, 0, 0, w, h); prev = q; n++;
+  }
+  // The coarse levels are done in floating point: with 8 bits, a nearly empty pixel loses its colour and turns black.
+  if (n) {
+    const x = prev.getContext('2d'), im = x.getImageData(0, 0, w, h), L = [{ w, h, d: new Float32Array(w * h * 4) }];
+    for (let p = 0; p < w * h; p++) { const a = im.data[p * 4 + 3] / 255; for (let c = 0; c < 3; c++) L[0].d[p * 4 + c] = im.data[p * 4 + c] * a; L[0].d[p * 4 + 3] = a; }
+    while (L.at(-1).w > 1 || L.at(-1).h > 1) {
+      const A = L.at(-1), bw = Math.ceil(A.w / 2), bh = Math.ceil(A.h / 2), B = { w: bw, h: bh, d: new Float32Array(bw * bh * 4) };
+      for (let y = 0; y < A.h; y++) for (let q = 0; q < A.w; q++) for (let c = 0; c < 4; c++) B.d[((y >> 1) * bw + (q >> 1)) * 4 + c] += A.d[(y * A.w + q) * 4 + c] / 4;
+      L.push(B);
+    }
+    for (let k = L.length - 1; k > 0; k--) {
+      const B = L[k], A = L[k - 1];
+      for (let p = 0; p < B.w * B.h; p++) { const a = B.d[p * 4 + 3]; if (a > 1e-6) { for (let c = 0; c < 3; c++) B.d[p * 4 + c] /= a; B.d[p * 4 + 3] = 1; } }
+      for (let y = 0; y < A.h; y++) for (let q = 0; q < A.w; q++) {
+        const p = (y * A.w + q) * 4, gap = 1 - Math.min(1, A.d[p + 3]); if (gap <= 0) continue;
+        const fx = Math.min(B.w - 1, Math.max(0, q / 2 - 0.25)), fy = Math.min(B.h - 1, Math.max(0, y / 2 - 0.25)), x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(B.w - 1, x0 + 1), y1 = Math.min(B.h - 1, y0 + 1), u = fx - x0, v = fy - y0;
+        for (let c = 0; c < 3; c++) { const g = (X, Y) => B.d[(Y * B.w + X) * 4 + c]; A.d[p + c] += gap * ((g(x0, y0) * (1 - u) + g(x1, y0) * u) * (1 - v) + (g(x0, y1) * (1 - u) + g(x1, y1) * u) * v); }
+        A.d[p + 3] = 1;
+      }
+    }
+    for (let p = 0; p < w * h; p++) { for (let c = 0; c < 3; c++) im.data[p * 4 + c] = L[0].d[p * 4 + c]; im.data[p * 4 + 3] = 255; }
+    x.putImageData(im, 0, 0);
+  }
+  f.globalCompositeOperation = 'copy'; f.imageSmoothingQuality = 'high'; f.drawImage(prev, 0, 0, W, H); f.globalCompositeOperation = 'source-over';
+  for (let i = n - 2; i >= 0; i--) f.drawImage(plateL[i], 0, 0, W, H);
+  f.drawImage(plateC, 0, 0);
+  return plateF;
+}
+
 function drawMedia(ctx, l, t, W, H, source, sw, sh) {
   const p = l.props, v = (k) => valueAt(l, k, t), k = PX();
   const env = envelope(l, t);
@@ -1154,11 +1332,15 @@ function drawMedia(ctx, l, t, W, H, source, sw, sh) {
   if (p.fit === 'contain') { const s = Math.min(bwid / sw, bh / sh); dw = sw * s; dh = sh * s; }
   const life = clamp((t - (l.start || 0)) / Math.max(0.01, layerEnd(l, S) - (l.start || 0)));
   const kb = 1 + (p.kenBurns || 0) * life;
-  const cx = v('x') * W + fx.dx, cy = v('y') * H + fx.dy, sc = v('scale') * fx.s;
+  let cx = v('x') * W + fx.dx, cy = v('y') * H + fx.dy; const sc = v('scale') * fx.s;
+  const hand = handheld(v('shake'), t); cx += hand.x * k; cy += hand.y * k;
+  if (p.cleanBehind) source = cleanPlate(l, t, source, sw, sh, (v('blur') || 0) >= 2.5 ? 0.5 : 1);
+  if (l.type !== 'comp') { source = relit(l, t, source, sw, sh); if (p.dissolve || l.keys.dissolve) source = blownAway(l, t, source, sw, sh); }
+  const defocus = (v('blur') || 0) * k;
   const boxW = p.fit === 'contain' ? dw : bwid, boxH = p.fit === 'contain' ? dh : bh;
   const rad = (p.radius || 0) * k;
   ctx.save();
-  ctx.translate(cx, cy); ctx.rotate(v('rotation') * DEG); ctx.scale(sc, sc);
+  ctx.translate(cx, cy); ctx.rotate((v('rotation') + hand.r) * DEG); ctx.scale(sc, sc);
   ctx.globalAlpha = A0 * alpha;
   if (fx.blur > 0.3) ctx.filter = `blur(${(fx.blur * k).toFixed(1)}px)`;
   if (p.shadow > 0) {
@@ -1172,7 +1354,8 @@ function drawMedia(ctx, l, t, W, H, source, sw, sh) {
     ctx.restore();
   }
   ctx.beginPath(); ctx.roundRect(-boxW / 2, -boxH / 2, fx.wipe < 1 ? boxW * fx.wipe : boxW, boxH, rad); ctx.clip();
-  ctx.drawImage(source, -dw * kb / 2, -dh * kb / 2, dw * kb, dh * kb);
+  if (defocus > 0.4) drawDefocused(ctx, source, dw * kb, dh * kb, defocus);
+  else ctx.drawImage(source, -dw * kb / 2, -dh * kb / 2, dw * kb, dh * kb);
   recordHit(ctx, l.id, -boxW / 2, -boxH / 2, boxW, boxH);
   ctx.restore();
 }
@@ -1358,6 +1541,9 @@ function draw2DPlain(ctx, l, t, W, H) {
   else if (l.type === 'captions') drawCaptions(ctx, l, t, W, H);
   else if (l.type === 'particles') drawParticles(ctx, l, t, W, H);
   else if (l.type === 'comp') drawComp(ctx, l, t, W, H);
+  else if (l.type === 'set') drawSet(ctx, l, t, W, H);
+  else if (l.type === 'lettering') drawLettering(ctx, l, t, W, H);
+  else if (l.type === 'fx') drawFx(ctx, l, t, W, H);
   else if (l.type === 'image') { const e = getImage(l.props.src); if (e && e.ready) drawMedia(ctx, l, t, W, H, e.img, e.img.naturalWidth, e.img.naturalHeight); }
   else if (l.type === 'video' && isSeq(l.props.src)) { const e = seqFrame(l, t); if (e && e.ready) drawMedia(ctx, l, t, W, H, e.img, e.img.naturalWidth, e.img.naturalHeight); }
   else if (l.type === 'video') { const e = getVideo(l); if (e && e.ready) drawMedia(ctx, l, t, W, H, e.v, e.v.videoWidth, e.v.videoHeight); }
@@ -1520,7 +1706,7 @@ function compose(ctx, t, tc = t, opts = {}) {
     const l = it.layer;
     if (mattes.has(l.id)) continue;
     const lt = l.props.motionBlur === false ? tc : t;
-    if (!layerActive(l, lt, S)) continue;
+    if (!layerActive(l, opts.at ?? lt, S)) continue;
     draw2D(ctx, l, lt, W, H);
   }
   ctx.restore();
@@ -1577,6 +1763,21 @@ function blendTransition(ctx, A, B, tr, p, frame) {
       if (dx) { const w = W * e; ctx.rect(dx < 0 ? W - w : 0, 0, w, H); } else { const h = H * e; ctx.rect(0, dy < 0 ? H - h : 0, W, h); }
       ctx.clip(); ctx.drawImage(B, 0, 0); break;
     }
+    case 'leak': {   // warm light rolls across the lens; the cut hides under its brightest point
+      ctx.drawImage(A, 0, 0); ctx.globalAlpha = clamp((p - 0.3) / 0.4); ctx.drawImage(B, 0, 0); ctx.globalAlpha = 1;
+      const amt = Math.sin(Math.PI * p), long = Math.max(W, H), col = isColor(tr.color) && tr.color !== '#000000' ? tr.color : '#ff7a2a', [r, g, b] = hexToRgb(col);
+      ctx.globalCompositeOperation = 'screen';
+      for (const [ox, oy, rad, k] of [[-0.25 + p * 1.5, 0.32, 0.75, 1], [-0.5 + p * 1.7, 0.72, 0.6, 0.8], [0.1 + p, 0.05, 0.4, 0.6]]) {
+        const gr = ctx.createRadialGradient(ox * W, oy * H, 0, ox * W, oy * H, rad * long), a = amt * k;
+        gr.addColorStop(0, `rgba(255,${Math.round(180 + g * 0.29)},${Math.round(120 + b * 0.5)},${(a * 0.95).toFixed(3)})`); gr.addColorStop(0.35, `rgba(${r},${g},${b},${(a * 0.7).toFixed(3)})`); gr.addColorStop(1, `rgba(${r},${g >> 1},${b >> 1},0)`);
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+      }
+      ctx.globalCompositeOperation = 'source-over'; break;
+    }
+    case 'focus': {   // defocus out of one shot and into the next
+      const r = 34 * PX() * Math.pow(Math.sin(Math.PI * p), 0.8), draw = (img) => { ctx.save(); ctx.translate(W / 2, H / 2); if (r > 0.5) drawDefocused(ctx, img, W, H, r); else ctx.drawImage(img, -W / 2, -H / 2); ctx.restore(); };
+      draw(A); ctx.globalAlpha = clamp((p - 0.32) / 0.36); if (ctx.globalAlpha > 0) draw(B); ctx.globalAlpha = 1; break;
+    }
     case 'iris': ctx.drawImage(A, 0, 0); ctx.beginPath(); ctx.arc(W / 2, H / 2, e * Math.hypot(W, H) / 2, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(B, 0, 0); break;
     case 'glitch': {
       const src = p < 0.5 ? A : B; ctx.drawImage(src, 0, 0);
@@ -1597,8 +1798,13 @@ function preGrade(ctx, t, tc, opts) {
   const W = S.width, H = S.height;
   sizeTo(compA, W, H); sizeTo(compB, W, H);
   const prevHit = hitOn; hitOn = false;
-  compose(actxA, Math.min(t, tr.t - 1e-4), Math.min(tc, tr.t - 1e-4), opts);
-  compose(actxB, Math.max(t, tr.t), Math.max(tc, tr.t), opts);
+  if (tr.live) {
+    compose(actxA, t, tc, { ...opts, at: Math.min(t, tr.t - 1e-4) });
+    compose(actxB, t, tc, { ...opts, at: Math.max(t, tr.t) });
+  } else {
+    compose(actxA, Math.min(t, tr.t - 1e-4), Math.min(tc, tr.t - 1e-4), opts);
+    compose(actxB, Math.max(t, tr.t), Math.max(tc, tr.t), opts);
+  }
   hitOn = prevHit;
   blendTransition(ctx, compA, compB, tr, clamp((t - (tr.t - tr.dur / 2)) / tr.dur), Math.round(t * S.fps));
 }
